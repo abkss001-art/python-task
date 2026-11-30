@@ -241,6 +241,9 @@ export interface PlatformQuotaSnapshot {
   totalChatsCount: number;
   inlineBase64ImageCount: number;
   inlineBase64Bytes: number;
+  driveImagesTotalCount: number;
+  driveImagesIssuesCount: number;
+  driveImagesChatsCount: number;
   maxSystemName: string | null;
   maxSystemIssueCount: number;
   onlineCount: number;

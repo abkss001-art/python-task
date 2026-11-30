@@ -100,6 +100,7 @@ import {
   mergeSystemChatArrays,
   pruneChatMessages
 } from '../utils/chatUtils';
+import { computeWorkspaceImageStats } from '../utils/quotaImageStats';
 import {
   fetchGoogleDriveQuota,
   getSavedGoogleDriveUrl,
@@ -3327,36 +3328,15 @@ class RealtimeSyncService {
     const chatsBytes = byteSize(this.chatsBySystem || {});
 
     let totalChatsCount = 0;
-    let inlineBase64ImageCount = 0;
-    let inlineBase64Bytes = 0;
-
     for (const list of Object.values(this.chatsBySystem || {})) {
       totalChatsCount += list.length;
-      for (const m of list) {
-        for (const sc of m.screenshots || []) {
-          if (isDataUrlImage(sc)) {
-            inlineBase64ImageCount += 1;
-            inlineBase64Bytes += sc.length;
-          }
-        }
-      }
     }
+
+    const imageStats = computeWorkspaceImageStats(issues, this.chatsBySystem);
 
     const issueCountBySystem = new Map<string, number>();
     for (const iss of issues) {
       issueCountBySystem.set(iss.system, (issueCountBySystem.get(iss.system) || 0) + 1);
-      for (const sc of iss.screenshots || []) {
-        if (isDataUrlImage(sc)) {
-          inlineBase64ImageCount += 1;
-          inlineBase64Bytes += sc.length;
-        }
-      }
-      for (const c of iss.comments || []) {
-        if (c.screenshot && isDataUrlImage(c.screenshot)) {
-          inlineBase64ImageCount += 1;
-          inlineBase64Bytes += c.screenshot.length;
-        }
-      }
     }
 
     let maxSystemName: string | null = null;
@@ -3452,8 +3432,11 @@ class RealtimeSyncService {
       auditLogBytes,
       totalIssuesCount: issues.length,
       totalChatsCount,
-      inlineBase64ImageCount,
-      inlineBase64Bytes,
+      inlineBase64ImageCount: imageStats.inlineBase64ImageCount,
+      inlineBase64Bytes: imageStats.inlineBase64Bytes,
+      driveImagesTotalCount: imageStats.driveImagesTotalCount,
+      driveImagesIssuesCount: imageStats.driveImagesIssuesCount,
+      driveImagesChatsCount: imageStats.driveImagesChatsCount,
       maxSystemName,
       maxSystemIssueCount,
       onlineCount: Math.max(this.statusInfo.onlineCount || 1, 1),
