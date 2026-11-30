@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { JoinRequest } from '../types/std';
 import { JOIN_RETRY_COOLDOWN_MS, MAX_JOIN_REJECTIONS } from '../utils/authHelpers';
-import { IS_STAGING } from '../utils/appEnv';
+import { APP_ICON_SVG, IS_STAGING } from '../utils/appEnv';
 
 interface PendingApprovalScreenProps {
   firebaseEmail: string;
@@ -141,7 +141,7 @@ export const PendingApprovalScreen: React.FC<PendingApprovalScreenProps> = ({
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-slate-950 p-1.5 border border-indigo-400/30 shadow-md flex items-center justify-center shrink-0">
-              <img src="./icon.svg" alt="סמל צב מן" className="w-full h-full object-contain" />
+              <img src={APP_ICON_SVG} alt={IS_STAGING ? 'סמל צב מן בדיקות' : 'סמל צב מן'} className="w-full h-full object-contain" />
             </div>
             <div>
               <div className="flex items-center gap-2">

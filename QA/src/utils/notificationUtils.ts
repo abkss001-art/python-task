@@ -12,7 +12,7 @@ export interface NotificationPreferences {
   soundEnabled: boolean;
 }
 
-import { envStorageKey } from './appEnv.ts';
+import { APP_ICON_192, envStorageKey } from './appEnv.ts';
 
 const PREFS_STORAGE_KEY = envStorageKey('std_qa_notification_prefs_v1');
 
@@ -159,7 +159,7 @@ export async function sendSystemNotification(
     if ('serviceWorker' in navigator) {
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg && 'showNotification' in reg) {
-        const iconUrl = getNotificationAssetUrl('icon-192.png', reg.scope);
+        const iconUrl = getNotificationAssetUrl(APP_ICON_192, reg.scope);
         const badgeUrl = getNotificationAssetUrl('badge-96.png', reg.scope);
         await reg.showNotification(title, {
           body,
@@ -172,7 +172,7 @@ export async function sendSystemNotification(
         return;
       }
     }
-    const iconUrl = getNotificationAssetUrl('icon-192.png');
+    const iconUrl = getNotificationAssetUrl(APP_ICON_192);
     new Notification(title, {
       body,
       icon: iconUrl,

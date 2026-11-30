@@ -26,6 +26,7 @@ import {
   storeBrowserPasswordCredential
 } from '../utils/authHelpers';
 import { useMobileBackHandler } from '../utils/modalViewportAndBack';
+import { APP_ICON_SVG, IS_STAGING } from '../utils/appEnv';
 
 export interface AuthenticatedUser {
   firstName: string;
@@ -297,10 +298,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <div className="w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 overflow-hidden relative z-10">
         {/* Clean Top Hero Brand Area */}
         <div className="bg-gradient-to-b from-slate-50 to-white px-6 pt-7 pb-5 text-center border-b border-slate-100">
-          <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-950 shadow-xl shadow-indigo-950/30 mb-3 p-2 border border-indigo-500/30">
+          <div
+            className={`inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-950 shadow-xl mb-3 p-2 border ${
+              IS_STAGING
+                ? 'shadow-amber-950/30 border-amber-500/40'
+                : 'shadow-indigo-950/30 border-indigo-500/30'
+            }`}
+          >
             <img
-              src="./icon.svg"
-              alt="סמל צב מן"
+              src={APP_ICON_SVG}
+              alt={IS_STAGING ? 'סמל צב מן בדיקות' : 'סמל צב מן'}
               className="w-full h-full object-contain drop-shadow"
             />
           </div>

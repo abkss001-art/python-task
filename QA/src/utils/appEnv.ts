@@ -8,7 +8,7 @@ export const APP_VERSION: string = (globalThis.__TZAVMAN_APP_VERSION__ || '1.0.0
 
 /**
  * Isolated Firebase App name, IndexedDB name, BroadcastChannel name and localStorage keys
- * so Prod (/python-task/) and Pre-Prod (/python-task/staging/) NEVER collide even on the same origin.
+ * so Prod and Pre-Prod NEVER collide even if ever opened on the same origin.
  * Prod keeps its exact original keys so existing team sessions and preferences stay untouched.
  */
 export const FIREBASE_APP_NAME = IS_STAGING ? 'tzavman-staging' : '[DEFAULT]';
@@ -21,5 +21,13 @@ export function envStorageKey(baseKey: string): string {
   return IS_STAGING ? `staging__${baseKey}` : baseKey;
 }
 
+export const APP_ICON_SVG = IS_STAGING ? './icon-staging.svg' : './icon.svg';
+export const APP_ICON_192 = IS_STAGING ? 'icon-staging-192.png' : 'icon-192.png';
+
 export const PROD_APP_URL = 'https://abkss001-art.github.io/python-task/';
-export const STAGING_APP_URL = 'https://abkss001-art.github.io/python-task/staging/';
+/**
+ * Dedicated free Firebase Hosting origin (tzavman-qa-staging.web.app) so Android Chrome
+ * and iOS Safari can install BOTH Prod and Pre-Prod as completely separate phone apps
+ * with zero PWA scope collision.
+ */
+export const STAGING_APP_URL = 'https://tzavman-qa-staging.web.app/';

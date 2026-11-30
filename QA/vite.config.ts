@@ -275,7 +275,71 @@ function stagingBrandingPlugin(isStaging: boolean): Plugin {
         .replace(
           '<meta name="apple-mobile-web-app-title" content="צב מן" />',
           '<meta name="apple-mobile-web-app-title" content="צב מן בדיקות" />'
+        )
+        .replace(
+          '<link rel="icon" type="image/svg+xml" href="./icon.svg" />',
+          '<link rel="icon" type="image/svg+xml" href="./icon-staging.svg" />'
+        )
+        .replace(
+          '<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />',
+          '<link rel="icon" type="image/png" sizes="192x192" href="./icon-staging-192.png" />'
+        )
+        .replace(
+          '<link rel="apple-touch-icon" href="./icon-192.png" />',
+          '<link rel="apple-touch-icon" href="./icon-staging-192.png" />'
         );
+    },
+    closeBundle() {
+      if (!isStaging) return;
+      const distDir = path.resolve(process.cwd(), 'dist');
+      const manifestPath = path.join(distDir, 'manifest.json');
+      if (fs.existsSync(manifestPath)) {
+        try {
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          manifest.id = '/tzavman-preprod/';
+          manifest.name = 'צב מן - סביבת בדיקות (Pre-Prod)';
+          manifest.short_name = 'צב מן בדיקות';
+          manifest.description = 'סביבת בדיקות מבודדת (Pre-Prod) של צוות בדיקות מדור נחשון';
+          manifest.start_url = './';
+          manifest.scope = './';
+          manifest.background_color = '#1c1917';
+          manifest.theme_color = '#d97706';
+          manifest.icons = [
+            {
+              src: './icon-staging-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any'
+            },
+            {
+              src: './icon-staging-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            },
+            {
+              src: './icon-staging.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any'
+            }
+          ];
+          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
+        } catch {
+          // ignore manifest patch failure
+        }
+      }
+      const swPath = path.join(distDir, 'sw.js');
+      if (fs.existsSync(swPath)) {
+        try {
+          const swSrc = fs.readFileSync(swPath, 'utf8')
+            .replace("'צב מן - עדכון בדיקות'", "'צב מן בדיקות (Pre-Prod) - עדכון'")
+            .replace("getAssetUrl('icon-192.png')", "getAssetUrl('icon-staging-192.png')");
+          fs.writeFileSync(swPath, swSrc, 'utf8');
+        } catch {
+          // ignore sw patch failure
+        }
+      }
     }
   };
 }
