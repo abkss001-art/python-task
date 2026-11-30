@@ -114,18 +114,20 @@ export function useBodyScrollLock(active: boolean): void {
 }
 
 // ============================================================================
-// 2. Per-Level Native History Stack + Double-Back-to-Exit Guard
-//    Respects Chromium History Manipulation Intervention & iOS Safari swipe-back:
-//    - NEVER calls history.pushState() from popstate or a post-popstate timer!
-//    - Every forward screen/modal tap pushes its own user-activated history entry.
-//    - Pressing phone Back pops real entries one by one across unlimited nested levels.
-//    - On the root screen, first Back pops the Exit Guard and shows a 2.5s toast
-//      ("לחץ שוב כדי לצאת"); second Back within 2.5s exits the app natively.
+// 2. Per-Level Native History Stack + Inner-Screen -> Home Guard + Home Exit
+//    Strictly respects Chromium History Manipulation Intervention & iOS Safari:
+//    - NEVER calls history.pushState() on page load before a real user gesture
+//      (prevents Chromium from marking Entry 0 skippable on auto-restored views!).
+//    - NEVER calls history.pushState() from popstate or a post-popstate timer.
+//    - NEVER double-pushes exit-guard + layer within the same tap on Home.
+//    - Every inner screen / modal navigates back cleanly toward Home; once on
+//      Home, pressing Back lets the user exit (with double-Back toast if armed).
 // ============================================================================
 interface BackStackEntry {
   id: number;
   seq: number;
   attachedPopId: number | null;
+  needsHistoryPush: boolean;
   invoke: () => void;
 }
 
@@ -139,21 +141,42 @@ let isInitialized = false;
 let currentHistorySeq = 0;
 let exitGuardSeq: number | null = null;
 let suppressNextPopCount = 0;
+let hasUserInteractedFallback = false;
 
 let isPopTransitionActive = false;
 let currentPopId = 0;
 let popTransitionTimer: number | null = null;
 let syncHistoryTimer: number | null = null;
+let exitGuardArmTimer: number | null = null;
 
 let exitPromptActive = false;
 let exitPromptTimer: number | null = null;
 const DEFAULT_EXIT_PROMPT_MS = 2500;
+const EXIT_GUARD_ARM_DELAY_MS = 140;
 
 function clearTimer(timer: number | null): null {
   if (timer !== null && typeof window !== 'undefined') {
     window.clearTimeout(timer);
   }
   return null;
+}
+
+/**
+ * Checks authoritative browser user-activation state when available (Chromium, Safari 16.4+, Firefox)
+ * so we NEVER poison Entry 0 with an un-activated pushState on page load or passive touch-scroll.
+ */
+function hasRealUserActivation(): boolean {
+  if (typeof navigator !== 'undefined' && 'userActivation' in navigator) {
+    const ua = (
+      navigator as Navigator & {
+        userActivation?: { hasBeenActive?: boolean; isActive?: boolean };
+      }
+    ).userActivation;
+    if (ua && typeof ua.hasBeenActive === 'boolean') {
+      return Boolean(ua.isActive || ua.hasBeenActive);
+    }
+  }
+  return hasUserInteractedFallback;
 }
 
 function notifyExitPrompt(visible: boolean, durationMs = DEFAULT_EXIT_PROMPT_MS): void {
@@ -216,12 +239,48 @@ function pushManagedHistoryEntry(kind: 'exit-guard' | 'layer'): number {
   return currentHistorySeq;
 }
 
-function armExitGuardOnUserGesture(): void {
+/**
+ * Ensures any open inner screen / modal that mounted before user activation
+ * (e.g. session-restored system on page reload) gets a real user-activated history
+ * entry the instant the user actually interacts, without ever double-pushing.
+ */
+function flushPendingInnerScreenHistory(): void {
+  if (backStack.length === 0) return;
+  if (!hasRealUserActivation()) return;
+
+  const hasPending = backStack.some((e) => e.needsHistoryPush);
+  const strandedAtBase = currentHistorySeq === 0;
+  if (!hasPending && !strandedAtBase) return;
+
+  exitGuardArmTimer = clearTimer(exitGuardArmTimer);
+  const pushedSeq = pushManagedHistoryEntry('layer');
+  for (const entry of backStack) {
+    if (entry.needsHistoryPush || entry.seq === 0) {
+      entry.seq = pushedSeq;
+      entry.needsHistoryPush = false;
+    }
+  }
+}
+
+function scheduleExitGuardOnHome(): void {
   if (typeof window === 'undefined' || typeof window.history === 'undefined') return;
   if (exitGuardSeq !== null) return;
   if (currentHistorySeq !== 0 || backStack.length > 0) return;
+  if (!hasRealUserActivation()) return;
 
-  exitGuardSeq = pushManagedHistoryEntry('exit-guard');
+  exitGuardArmTimer = clearTimer(exitGuardArmTimer);
+  // 140ms delay ensures a tap on Home that opens a System/Modal pushes ONLY that layer (zero double-push!)
+  exitGuardArmTimer = window.setTimeout(() => {
+    exitGuardArmTimer = null;
+    if (
+      exitGuardSeq === null &&
+      currentHistorySeq === 0 &&
+      backStack.length === 0 &&
+      hasRealUserActivation()
+    ) {
+      exitGuardSeq = pushManagedHistoryEntry('exit-guard');
+    }
+  }, EXIT_GUARD_ARM_DELAY_MS);
 }
 
 function syncHistoryToStackNow(): void {
@@ -250,8 +309,8 @@ function scheduleHistorySync(): void {
   }, 80);
 }
 
-function handleUserGesture(): void {
-  // User is actively interacting — end any popstate transition window immediately
+function handlePointerDownEarly(): void {
+  // Immediately end any popstate transition window or exit toast on touch start
   if (isPopTransitionActive) {
     isPopTransitionActive = false;
     popTransitionTimer = clearTimer(popTransitionTimer);
@@ -259,7 +318,23 @@ function handleUserGesture(): void {
   if (exitPromptActive) {
     notifyExitPrompt(false);
   }
-  armExitGuardOnUserGesture();
+}
+
+function handleUserActivationGesture(): void {
+  hasUserInteractedFallback = true;
+  if (isPopTransitionActive) {
+    isPopTransitionActive = false;
+    popTransitionTimer = clearTimer(popTransitionTimer);
+  }
+  if (exitPromptActive) {
+    notifyExitPrompt(false);
+  }
+
+  if (backStack.length > 0) {
+    flushPendingInnerScreenHistory();
+  } else {
+    scheduleExitGuardOnHome();
+  }
 }
 
 function handleWindowPopState(event: PopStateEvent): void {
@@ -286,8 +361,9 @@ function handleWindowPopState(event: PopStateEvent): void {
     return;
   }
 
-  // Cancel any pending X-close sync while we process this Back step
+  // Cancel any pending timers while we process this Back step
   syncHistoryTimer = clearTimer(syncHistoryTimer);
+  exitGuardArmTimer = clearTimer(exitGuardArmTimer);
 
   if (backStack.length > 0) {
     isPopTransitionActive = true;
@@ -309,9 +385,9 @@ function handleWindowPopState(event: PopStateEvent): void {
     return;
   }
 
-  // Root screen (no open modals or sub-screens):
+  // Root / Home screen (no open modals or inner screens):
   // User just popped the Exit Guard (1 -> 0). Show "press back again to exit" toast!
-  // We intentionally do NOT call pushState here so a 2nd Back press within 2.5s exits natively!
+  // We intentionally do NOT call pushState here so a 2nd Back press exits natively!
   if (prevSeq >= 1 && landedSeq === 0) {
     notifyExitPrompt(true);
   }
@@ -344,16 +420,20 @@ export function initMobileBackNavigation(): void {
   }
 
   window.addEventListener('popstate', handleWindowPopState);
-  window.addEventListener('pointerdown', handleUserGesture, { capture: true, passive: true });
-  window.addEventListener('keydown', handleUserGesture, { capture: true, passive: true });
+  window.addEventListener('pointerdown', handlePointerDownEarly, { capture: true, passive: true });
+  window.addEventListener('pointerup', handleUserActivationGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', handleUserActivationGesture, { capture: true, passive: true });
+  window.addEventListener('click', handleUserActivationGesture, { capture: true, passive: true });
+  window.addEventListener('keydown', handleUserActivationGesture, { capture: true, passive: true });
 }
 
 export function registerBackHandler(invoke: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   initMobileBackNavigation();
 
-  // A new modal/screen is opening, so cancel any pending collapse from a closing modal
+  // An inner screen or modal is opening: cancel any pending collapse or Home exit-guard push
   syncHistoryTimer = clearTimer(syncHistoryTimer);
+  exitGuardArmTimer = clearTimer(exitGuardArmTimer);
 
   if (exitPromptActive) {
     notifyExitPrompt(false);
@@ -362,6 +442,7 @@ export function registerBackHandler(invoke: () => void): () => void {
   const id = nextBackEntryId++;
   let assignedSeq: number;
   let attachedPopId: number | null = null;
+  let needsHistoryPush = false;
 
   if (isPopTransitionActive) {
     // Mounting as the destination of a phone Back press (e.g. AdminTeamModal -> AdminToolsModal):
@@ -379,12 +460,17 @@ export function registerBackHandler(invoke: () => void): () => void {
         break;
       }
     }
-  } else {
-    // Forward navigation triggered by a user tap -> push a real user-activated history entry!
+  } else if (hasRealUserActivation()) {
+    // Forward navigation triggered by a genuine user tap -> push a real user-activated history entry!
     assignedSeq = pushManagedHistoryEntry('layer');
+  } else {
+    // Mounted automatically on page load before any user gesture (e.g. session-restored system):
+    // Do NOT call pushState yet (would mark Entry 0 skippable in Chromium!); wait for first real tap.
+    assignedSeq = currentHistorySeq;
+    needsHistoryPush = true;
   }
 
-  backStack.push({ id, seq: assignedSeq, attachedPopId, invoke });
+  backStack.push({ id, seq: assignedSeq, attachedPopId, needsHistoryPush, invoke });
 
   return () => {
     const idx = backStack.findIndex((e) => e.id === id);
@@ -419,6 +505,7 @@ export function resetBackNavigationForTests(): void {
   unlockBodyTimer = clearTimer(unlockBodyTimer);
   popTransitionTimer = clearTimer(popTransitionTimer);
   syncHistoryTimer = clearTimer(syncHistoryTimer);
+  exitGuardArmTimer = clearTimer(exitGuardArmTimer);
   exitPromptTimer = clearTimer(exitPromptTimer);
 
   bodyLockCount = 0;
@@ -428,6 +515,7 @@ export function resetBackNavigationForTests(): void {
   currentHistorySeq = 0;
   exitGuardSeq = null;
   suppressNextPopCount = 0;
+  hasUserInteractedFallback = false;
   isPopTransitionActive = false;
   currentPopId = 0;
   exitPromptActive = false;

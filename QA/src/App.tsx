@@ -115,7 +115,8 @@ export function App() {
   const [archivedSystems, setArchivedSystems] = useState<string[]>([]);
   const [activeSystem, setActiveSystem] = useState<string>(() => {
     try {
-      const saved = localStorage.getItem(LAST_ACTIVE_SYSTEM_KEY);
+      // Persist active system per tab/session (keeps reload seamless while fresh mobile app launches start cleanly on Home)
+      const saved = sessionStorage.getItem(LAST_ACTIVE_SYSTEM_KEY);
       if (saved && saved !== 'HOME' && saved !== 'ALL') {
         return saved;
       }
@@ -991,9 +992,9 @@ export function App() {
     setQuickPreset('ALL');
     try {
       if (sys && sys !== 'HOME' && sys !== 'ALL') {
-        localStorage.setItem(LAST_ACTIVE_SYSTEM_KEY, sys);
+        sessionStorage.setItem(LAST_ACTIVE_SYSTEM_KEY, sys);
       } else {
-        localStorage.setItem(LAST_ACTIVE_SYSTEM_KEY, 'HOME');
+        sessionStorage.setItem(LAST_ACTIVE_SYSTEM_KEY, 'HOME');
       }
     } catch {}
   }, []);

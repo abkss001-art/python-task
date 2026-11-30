@@ -25,6 +25,7 @@ import {
   saveLastLoginIdentifier,
   storeBrowserPasswordCredential
 } from '../utils/authHelpers';
+import { useMobileBackHandler } from '../utils/modalViewportAndBack';
 
 export interface AuthenticatedUser {
   firstName: string;
@@ -113,6 +114,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [needsBootstrap, setNeedsBootstrap] = useState(false);
   const [bootstrapName, setBootstrapName] = useState('');
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Mobile Back inside Register / Forgot Password sub-views returns cleanly to Login
+  useMobileBackHandler(viewMode !== 'login', () => {
+    setViewMode('login');
+    setError(null);
+    setResetSuccessMsg(null);
+  });
 
   const registerPasswordsMatch =
     registerPassword.length > 0 &&
