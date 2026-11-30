@@ -17,7 +17,9 @@ import {
   ChevronDown,
   CheckCircle2,
   FolderOpen,
-  PlayCircle
+  BookOpen,
+  Zap,
+  ArrowLeft
 } from 'lucide-react';
 import { TeamRole } from '../types/std';
 import { syncService } from '../services/syncService';
@@ -39,6 +41,10 @@ interface McpConnectModalProps {
   onClose: () => void;
 }
 
+type MainTab = 'quick' | 'guide';
+type ClientKind = 'antigravity' | 'claude-code' | 'claude-desktop';
+type GuideSection = 'steps' | 'prompts' | 'faq' | null;
+
 const SAVED_SCRIPT_PATH_KEY = 'tzavman_mcp_script_path_v1';
 const DEFAULT_SCRIPT_PATH_PLACEHOLDER = 'C:/Users/YOUR_USER/Downloads/tzavman-mcp.mjs';
 
@@ -50,7 +56,9 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
   onOpenAdminMcpSetup,
   onClose
 }) => {
-  const [activeClientTab, setActiveClientTab] = useState<'antigravity' | 'claude'>('antigravity');
+  const [mainTab, setMainTab] = useState<MainTab>('quick');
+  const [activeClient, setActiveClient] = useState<ClientKind>('antigravity');
+  const [openGuideSection, setOpenGuideSection] = useState<GuideSection>('steps');
   const [scriptPath, setScriptPath] = useState<string>(() => {
     try {
       return localStorage.getItem(SAVED_SCRIPT_PATH_KEY) || DEFAULT_SCRIPT_PATH_PLACEHOLDER;
@@ -60,7 +68,6 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
   });
   const [revealToken, setRevealToken] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [isFaqOpen, setIsFaqOpen] = useState<boolean>(false);
   const [mcpStatus, setMcpStatus] = useState(() => syncService.getMcpBridgeStatus());
 
   useEffect(() => {
@@ -81,11 +88,11 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
     scriptPath.includes('YOUR_USER') ||
     scriptPath.includes('YourName');
 
-  const antigravityJsonReal = useMemo(
+  const jsonConfigReal = useMemo(
     () => (personalToken ? buildMcpServerConfigJson(scriptPath, personalToken) : ''),
     [scriptPath, personalToken]
   );
-  const antigravityJsonDisplay = useMemo(
+  const jsonConfigDisplay = useMemo(
     () => (personalToken ? buildMcpServerConfigJson(scriptPath, displayToken) : ''),
     [scriptPath, personalToken, displayToken]
   );
@@ -117,7 +124,7 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedId(id);
-      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2500);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2200);
     } catch {
       // ignore clipboard error
     }
@@ -142,6 +149,23 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
       ? 'כל המערכות הפעילות'
       : allowedSystems.join(', ');
 
+  const isJsonClient = activeClient !== 'claude-code';
+  const primaryCopyText = isJsonClient ? jsonConfigReal : claudeCliReal;
+  const primaryDisplayCode = isJsonClient ? jsonConfigDisplay : claudeCliDisplay;
+  const primaryCopyLabel =
+    activeClient === 'claude-code'
+      ? 'העתק פקודת CLI'
+      : activeClient === 'claude-desktop'
+      ? 'העתק JSON ל-Claude Desktop'
+      : 'העתק JSON ל-Antigravity';
+
+  const configFileNameHint =
+    activeClient === 'claude-code'
+      ? 'הדבקה ישירה בטרמינל (PowerShell / Terminal)'
+      : activeClient === 'claude-desktop'
+      ? 'claude_desktop_config.json'
+      : 'mcp_config.json';
+
   const firstTestPrompt =
     'תבדוק ב-tzavman מי אני, אילו מערכות פתוחות עבורי וכמה תקלות פתוחות יש בכל אחת';
 
@@ -149,7 +173,7 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
     ? [
         {
           id: 'p-create',
-          title: 'פתיחת תקלה חדשה (בלי כפילויות + צילום מסך)',
+          title: 'פתיחת תקלה חדשה + צילום מסך',
           text: `תבדוק קודם ב-tzavman אם כבר קיימת תקלה דומה במערכת ${primaryExampleSystem}, ואם לא — תפתח תקלה חדשה על [תאר את הבעיה] בחומרה גבוהה ותצרף את צילום המסך מהנתיב [נתיב התמונה].`
         },
         {
@@ -181,29 +205,37 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
         }
       ];
 
+  const toggleGuideSection = (section: Exclude<GuideSection, null>) => {
+    setOpenGuideSection((prev) => (prev === section ? null : section));
+  };
+
   useModalUx(true, onClose);
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 dark:bg-slate-950/80 backdrop-blur-xs modal-backdrop-safe overflow-hidden overscroll-none"
       dir="rtl"
+      onClick={onClose}
     >
-      <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl overflow-hidden my-auto modal-card-safe flex flex-col animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-5 sm:px-6 py-4 bg-gradient-to-l from-slate-950 via-indigo-950 to-violet-950 text-white border-b border-slate-800 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 shrink-0">
+      <div
+        className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl overflow-hidden my-auto modal-card-safe flex flex-col animate-in fade-in zoom-in-95 duration-150"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Compact Header */}
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 bg-gradient-to-l from-slate-950 via-indigo-950 to-violet-950 text-white border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="p-2 sm:p-2.5 rounded-2xl bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 shrink-0">
               <Bot className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-extrabold flex items-center gap-2 truncate">
-                <span>חיבור סוכן AI (MCP)</span>
-                <span className="px-2 py-0.5 rounded-md bg-white/10 text-indigo-200 text-[11px] font-bold shrink-0">
+              <h3 className="text-sm sm:text-base font-extrabold flex items-center gap-2 truncate">
+                <span>סוכן AI (MCP)</span>
+                <span className="px-2 py-0.5 rounded-md bg-white/10 text-indigo-200 text-[10px] sm:text-[11px] font-bold shrink-0">
                   {roleLabel}
                 </span>
               </h3>
-              <p className="text-xs text-slate-300 mt-0.5 truncate">
-                מדריך חיבור מהיר ל-Antigravity או Claude ישירות לחשבון שלך ({currentUserName})
+              <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5 truncate">
+                {currentUserName} • <span className="bidi-isolate">{systemsSummary}</span>
               </p>
             </div>
           </div>
@@ -217,28 +249,40 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5 sm:p-6 space-y-4 min-h-0 overflow-y-auto flex-1 modal-scroll-area">
-          {/* Personal Permissions & What This Gives You Card */}
-          <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-            <div className="text-xs space-y-1.5 min-w-0">
-              <div className="font-extrabold text-indigo-950 dark:text-indigo-200">
-                מה זה מאפשר לך? לדבר עם סוכן ה-AI בעברית — והוא עובד ישירות מול ״צב מן״!
-              </div>
-              <div className="text-indigo-900/90 dark:text-indigo-300 leading-relaxed">
-                <strong>הרשאות החשבון שלך ({roleLabel}):</strong>{' '}
-                {canCreateIssues
-                  ? 'צפייה בתקלות, פתיחת תקלות חדשות (כולל העלאת צילומי מסך מהמחשב), הוספת תגובות ועדכון סטטוסים.'
-                  : 'צפייה בתקלות קיימות, הוספת תגובות ועדכון סטטוסים (פתיחת תקלות חדשות פתוחה לבודקי QA ומנהלים בלבד).'}
-              </div>
-              <div className="text-indigo-900/90 dark:text-indigo-300 leading-relaxed">
-                <strong>מערכות פתוחות עבורך:</strong>{' '}
-                <span className="bidi-isolate font-bold">{systemsSummary}</span>
-              </div>
+        {/* Clean 2-Tab Navigation Bar (only when MCP is enabled) */}
+        {tokenResult.ok && (
+          <div className="px-4 sm:px-6 pt-3 pb-2.5 bg-slate-50/90 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/75 dark:bg-slate-800 rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setMainTab('quick')}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+                  mainTab === 'quick'
+                    ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-200 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Zap className="w-4 h-4 shrink-0" />
+                <span>חיבור מהיר</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainTab('guide')}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+                  mainTab === 'guide'
+                    ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-200 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>מדריך ודוגמאות</span>
+              </button>
             </div>
           </div>
+        )}
 
+        {/* Body */}
+        <div className="p-4 sm:p-6 space-y-4 min-h-0 overflow-y-auto flex-1 modal-scroll-area">
           {!tokenResult.ok ? (
             <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/60 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
@@ -266,58 +310,37 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
                 </button>
               )}
             </div>
-          ) : (
-            <>
-              {/* Step 1: Download standalone MCP file + exact path helper */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+          ) : mainTab === 'quick' ? (
+            /* ================================================================
+               TAB 1: QUICK CONNECT — Zero clutter, 1-screen copy & go!
+               ================================================================ */
+            <div className="space-y-3.5">
+              {/* Block 1: Script File Download + Path Input (Compact Single Card) */}
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-black shrink-0">
-                        1
-                      </span>
-                      <span>הורד את קובץ החיבור והזן את הנתיב שלו (חד-פעמי)</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                      קובץ עצמאי אחד (
-                      <code className="px-1 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono">
-                        tzavman-mcp.mjs
-                      </code>
-                      ) — דורש רק <strong>Node.js</strong> במחשב (בלי התקנות נוספות ובלי{' '}
-                      <code className="font-mono">npm install</code>).
-                    </p>
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-black shrink-0">
+                      1
+                    </span>
+                    <span>קובץ החיבור והנתיב במחשב</span>
                   </div>
                   <button
                     type="button"
                     onClick={handleDownloadScript}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs cursor-pointer transition shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs cursor-pointer transition shrink-0"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download className="w-3.5 h-3.5" />
                     <span>הורד tzavman-mcp.mjs</span>
                   </button>
                 </div>
 
-                {/* Windows copy-as-path tip */}
-                <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-700/80 flex items-start gap-2 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  <FolderOpen className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
-                  <div>
-                    <strong>איך משיגים את הנתיב ב-3 שניות (Windows)?</strong> פתח את תיקיית ההורדות ← לחץ{' '}
-                    <strong>קליק ימני</strong> על{' '}
-                    <code className="font-mono text-slate-800 dark:text-slate-100">tzavman-mcp.mjs</code> ← בחר{' '}
-                    <strong>&quot;העתק כנתיב&quot;</strong> (<span dir="ltr">Copy as path</span>) ← והדבק בתיבה למטה
-                    (אנחנו מסדרים אוטומטית את המירכאות והלוכסנים).
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
-                    נתיב הקובץ אצלך במחשב (כל הפקודות בשלב 2 מתעדכנות אוטומטית):
-                  </label>
+                <div className="space-y-1.5">
                   <input
                     type="text"
                     value={scriptPath}
                     onChange={(e) => handleScriptPathChange(e.target.value)}
                     placeholder="C:/Users/YourName/Downloads/tzavman-mcp.mjs"
+                    aria-label="נתיב הקובץ tzavman-mcp.mjs במחשב"
                     className={`w-full px-3 py-2 rounded-xl border bg-white dark:bg-slate-950 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 transition ${
                       isUsingPlaceholderPath
                         ? 'border-amber-400 dark:border-amber-600 focus:ring-amber-500/30 focus:border-amber-500'
@@ -325,39 +348,43 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
                     }`}
                     dir="ltr"
                   />
-                  {isUsingPlaceholderPath ? (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        שים לב: עדיין מופיע נתיב לדוגמה (YOUR_USER). הדבק כאן את הנתיב האמיתי אצלך במחשב לפני ההעתקה!
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    {isUsingPlaceholderPath ? (
+                      <span className="flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>הדבק כאן את הנתיב המלא לקובץ שהורדת</span>
                       </span>
-                    </p>
-                  ) : (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>הנתיב נקלט — ההגדרות בשלב 2 מוכנות להעתקה!</span>
-                    </p>
-                  )}
+                    ) : (
+                      <span className="flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>הנתיב מוכן — הקוד למטה מעודכן</span>
+                      </span>
+                    )}
+                    <span className="text-slate-400 dark:text-slate-400 hidden sm:inline">
+                      דורש Node.js בלבד
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* Step 2: Ready-to-copy client config with personal token */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+              {/* Block 2: Client Picker (3 Clean Pills) + Single Code Block + Actions */}
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">
                     <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-black shrink-0">
                       2
                     </span>
-                    <span>בחר את הסוכן שלך והעתק את ההגדרות (הטוקן האישי כבר משולב)</span>
+                    <span>בחר סוכן והעתק הגדרה</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setRevealToken((prev) => !prev)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition"
+                      title={revealToken ? 'הסתר את הטוקן האישי בתצוגה' : 'הצג את הטוקן האישי'}
                     >
                       {revealToken ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      <span>{revealToken ? 'הסתר טוקן' : 'הצג טוקן'}</span>
+                      <span>{revealToken ? 'הסתר' : 'הצג טוקן'}</span>
                     </button>
                     <button
                       type="button"
@@ -372,20 +399,20 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
                       ) : (
                         <>
                           <KeyRound className="w-3.5 h-3.5" />
-                          <span>העתק טוקן בלבד</span>
+                          <span>טוקן בלבד</span>
                         </>
                       )}
                     </button>
                   </div>
                 </div>
 
-                {/* Client Tabs: Antigravity vs Claude */}
-                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-900">
+                {/* 3 Focused Client Pills (Never dumps 2 Claude blocks together!) */}
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-200/75 dark:bg-slate-900">
                   <button
                     type="button"
-                    onClick={() => setActiveClientTab('antigravity')}
-                    className={`py-2 px-3 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                      activeClientTab === 'antigravity'
+                    onClick={() => setActiveClient('antigravity')}
+                    className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer truncate ${
+                      activeClient === 'antigravity'
                         ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
@@ -394,284 +421,300 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveClientTab('claude')}
-                    className={`py-2 px-3 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                      activeClientTab === 'claude'
+                    onClick={() => setActiveClient('claude-code')}
+                    className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer truncate flex items-center justify-center gap-1 ${
+                      activeClient === 'claude-code'
                         ? 'bg-white dark:bg-slate-800 text-amber-700 dark:text-amber-300 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Claude (Code / Desktop)
+                    <Terminal className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
+                    <span>Claude Code</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveClient('claude-desktop')}
+                    className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer truncate ${
+                      activeClient === 'claude-desktop'
+                        ? 'bg-white dark:bg-slate-800 text-amber-700 dark:text-amber-300 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    Claude Desktop
                   </button>
                 </div>
 
-                {activeClientTab === 'antigravity' ? (
-                  <div className="space-y-3">
-                    <ol className="text-[11px] text-slate-700 dark:text-slate-300 space-y-1.5 list-decimal pr-4 leading-relaxed">
-                      <li>
-                        בתוך <strong>Antigravity</strong>, פתח את תפריט ה-<strong>MCP Servers</strong> ←{' '}
-                        <strong>Manage MCP Servers</strong> ← <strong>View raw config</strong> (נפתח הקובץ{' '}
-                        <code className="px-1 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono">
-                          mcp_config.json
-                        </code>
-                        ).
-                      </li>
-                      <li>
-                        <strong>אם הקובץ ריק</strong> — לחץ על <strong>&quot;העתק הגדרה מלאה&quot;</strong> והדבק במקום כל התוכן.
-                      </li>
-                      <li>
-                        <strong>אם כבר יש לך שרתי MCP אחרים</strong> בתוך{' '}
-                        <code className="font-mono">mcpServers</code> — לחץ על{' '}
-                        <strong>&quot;העתק רק בלוק tzavman-qa&quot;</strong> והדבק בפנים (אחרי פסיק).
-                      </li>
-                      <li>
-                        שמור (<kbd className="px-1 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono text-[10px]">Ctrl+S</kbd>) ולחץ <strong>Refresh</strong> (או פתח שיחה חדשה).
-                      </li>
-                    </ol>
+                {/* Target file / terminal one-line hint */}
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 px-0.5">
+                  <span>יעד ההדבקה:</span>
+                  <code className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-slate-700 dark:text-slate-200 truncate" dir="ltr">
+                    {configFileNameHint}
+                  </code>
+                </div>
 
-                    <pre
-                      className="p-3 rounded-xl bg-slate-950 text-indigo-200 text-[11px] font-mono overflow-x-auto leading-relaxed border border-slate-800"
-                      dir="ltr"
+                {/* Single Clean Code Block */}
+                <pre
+                  className={`p-3 rounded-xl bg-slate-950 text-[11px] font-mono overflow-x-auto leading-relaxed border border-slate-800 ${
+                    activeClient === 'claude-code'
+                      ? 'text-amber-200 whitespace-pre-wrap break-all'
+                      : 'text-indigo-200'
+                  }`}
+                  dir="ltr"
+                >
+                  {primaryDisplayCode}
+                </pre>
+
+                {/* Primary + Optional Inner-Snippet Copy Buttons */}
+                <div className={`grid gap-2 ${isJsonClient ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(`primary-${activeClient}`, primaryCopyText)}
+                    className={`py-2.5 px-4 rounded-xl text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs cursor-pointer transition ${
+                      activeClient === 'antigravity'
+                        ? 'bg-indigo-600 hover:bg-indigo-700'
+                        : 'bg-amber-600 hover:bg-amber-700'
+                    }`}
+                  >
+                    {copiedId === `primary-${activeClient}` ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>הועתק ללוח!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" />
+                        <span>{primaryCopyLabel}</span>
+                      </>
+                    )}
+                  </button>
+
+                  {isJsonClient && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('entry-snippet', entrySnippetReal)}
+                      className="py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition"
+                      title="מתאים אם כבר יש לך שרתי MCP אחרים בקובץ"
                     >
-                      {antigravityJsonDisplay}
-                    </pre>
+                      {copiedId === 'entry-snippet' ? (
+                        <>
+                          <Check className="w-4 h-4 text-emerald-600" />
+                          <span className="text-emerald-700 dark:text-emerald-400">הבלוק הועתק!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-4 h-4" />
+                          <span>העתק רק בלוק tzavman-qa</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCopy('antigravity-json', antigravityJsonReal)}
-                        className="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs cursor-pointer transition"
-                      >
-                        {copiedId === 'antigravity-json' ? (
-                          <>
-                            <Check className="w-4 h-4" />
-                            <span>ההגדרה המלאה הועתקה!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-4 h-4" />
-                            <span>העתק הגדרה מלאה ל-Antigravity</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCopy('antigravity-entry', entrySnippetReal)}
-                        className="py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition"
-                      >
-                        {copiedId === 'antigravity-entry' ? (
-                          <>
-                            <Check className="w-4 h-4 text-emerald-600" />
-                            <span className="text-emerald-700 dark:text-emerald-400">הבלוק הפנימי הועתק!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-4 h-4" />
-                            <span>העתק רק בלוק tzavman-qa (אם יש שרתים)</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+              {/* Subtle Link to Guide Tab + Security One-Liner */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5 text-[11px]">
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>טוקן אישי מאובטח (אל תשתף עם אחרים)</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenGuideSection('steps');
+                    setMainTab('guide');
+                  }}
+                  className="inline-flex items-center gap-1 font-extrabold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 cursor-pointer transition"
+                >
+                  <span>פעם ראשונה? למדריך ולדוגמאות</span>
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* ================================================================
+               TAB 2: GUIDE & EXAMPLES — Clean Accordion (only for those who want it!)
+               ================================================================ */
+            <div className="space-y-3">
+              {/* Compact Role & Permissions Summary */}
+              <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 flex items-start gap-2.5 text-xs">
+                <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                <div className="space-y-0.5 min-w-0 leading-relaxed text-indigo-950 dark:text-indigo-200">
+                  <div className="font-extrabold">
+                    הרשאות הסוכן שלך ({roleLabel}):
                   </div>
-                ) : (
-                  <div className="space-y-3.5">
-                    {/* Option A: Claude Code CLI */}
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                          <Terminal className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                          <span>אפשרות א׳ — Claude Code (הכי מהיר, פקודה אחת):</span>
+                  <div className="text-[11px] text-indigo-900/90 dark:text-indigo-300">
+                    {canCreateIssues
+                      ? 'צפייה בתקלות, פתיחת תקלות חדשות (כולל צילומי מסך), הוספת תגובות ועדכון סטטוסים.'
+                      : 'צפייה בתקלות קיימות, הוספת תגובות ועדכון סטטוסים (פתיחת תקלות שמורה לבודקי QA ומנהלים).'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Accordion 1: Step-by-Step Setup Guide (Matches Selected Client!) */}
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => toggleGuideSection('steps')}
+                  className="w-full flex items-center justify-between gap-2 px-4 py-3 text-right hover:bg-slate-50 dark:hover:bg-slate-800/70 transition cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    <FolderOpen className="w-4 h-4 text-indigo-500 shrink-0" />
+                    <span>איך מחברים שלב-אחר-שלב (דקה אחת)</span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 transition-transform ${
+                      openGuideSection === 'steps' ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {openGuideSection === 'steps' && (
+                  <div className="px-4 pb-4 pt-2 space-y-3 text-xs text-slate-700 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-[11px] space-y-1">
+                      <div className="font-extrabold text-slate-900 dark:text-slate-100">
+                        שלב 1 — הורדת הקובץ והעתקת הנתיב (Windows):
+                      </div>
+                      <p>
+                        הורד את <code className="font-mono font-bold">tzavman-mcp.mjs</code> מלשונית{' '}
+                        <strong>חיבור מהיר</strong> ← פתח את תיקיית ההורדות ← לחץ <strong>קליק ימני</strong> על הקובץ ← בחר{' '}
+                        <strong>&quot;העתק כנתיב&quot;</strong> (<span dir="ltr">Copy as path</span>) ← והדבק בשדה הנתיב.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5 text-[11px]">
+                      <div className="font-extrabold text-slate-900 dark:text-slate-100">
+                        שלב 2 — איפה מדביקים את ההגדרה?
+                      </div>
+                      <ul className="space-y-1.5 list-disc pr-4">
+                        <li>
+                          <strong>Antigravity:</strong> תפריט <strong>MCP Servers</strong> ←{' '}
+                          <strong>Manage MCP Servers</strong> ← <strong>View raw config</strong> (<code className="font-mono">mcp_config.json</code>) ← הדבק, שמור (<kbd className="px-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[10px]">Ctrl+S</kbd>) ולחץ <strong>Refresh</strong>.
+                          <span className="block text-slate-500 dark:text-slate-400 mt-0.5">
+                            * אם כבר יש לך שרתי MCP בקובץ — העתק את &quot;רק בלוק tzavman-qa&quot; והדבק בתוך <code className="font-mono">mcpServers</code> אחרי פסיק.
+                          </span>
+                        </li>
+                        <li>
+                          <strong>Claude Code:</strong> פתח טרמינל (PowerShell / CMD / Terminal), הדבק את פקודת ה-CLI ולחץ <strong>Enter</strong>. פתח שיחה חדשה וזהו!
+                        </li>
+                        <li>
+                          <strong>Claude Desktop:</strong> היכנס ל-<strong>Settings</strong> ← <strong>Developer</strong> ←{' '}
+                          <strong>Edit Config</strong> (<code className="font-mono">claude_desktop_config.json</code>), הדבק, שמור, וסגור לגמרי את האפליקציה (כולל מהסמל ליד השעון) ופתח מחדש.
+                        </li>
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setMainTab('quick')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[11px] font-extrabold cursor-pointer transition"
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>חזור לחיבור מהיר להעתקה</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Accordion 2: First Verification Test + Copyable Prompts */}
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => toggleGuideSection('prompts')}
+                  className="w-full flex items-center justify-between gap-2 px-4 py-3 text-right hover:bg-slate-50 dark:hover:bg-slate-800/70 transition cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <span>בדיקה ראשונה ודוגמאות מה לכתוב לסוכן</span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 transition-transform ${
+                      openGuideSection === 'prompts' ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {openGuideSection === 'prompts' && (
+                  <div className="px-4 pb-4 pt-2 space-y-2.5 border-t border-slate-100 dark:border-slate-800">
+                    {/* Quick 5-second test prompt */}
+                    <div className="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/80 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold text-emerald-900 dark:text-emerald-300">
+                          בדיקה ראשונה (לוודא שהחיבור עובד):
                         </span>
                         <button
                           type="button"
-                          onClick={() => handleCopy('claude-cli', claudeCliReal)}
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold cursor-pointer transition"
+                          onClick={() => handleCopy('first-test', firstTestPrompt)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer transition shrink-0"
                         >
-                          {copiedId === 'claude-cli' ? (
+                          {copiedId === 'first-test' ? (
                             <>
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="w-3 h-3" />
                               <span>הועתק!</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>העתק פקודה</span>
+                              <Copy className="w-3 h-3" />
+                              <span>העתק</span>
                             </>
                           )}
                         </button>
                       </div>
-                      <ol className="text-[11px] text-slate-600 dark:text-slate-300 space-y-1 list-decimal pr-4 leading-relaxed">
-                        <li>פתח טרמינל (PowerShell / CMD / Terminal), הדבק את הפקודה למטה ולחץ <strong>Enter</strong>.</li>
-                        <li>פתח שיחה חדשה ב-Claude Code — השרת <code className="font-mono">tzavman-qa</code> מחובר אוטומטית!</li>
-                      </ol>
-                      <pre
-                        className="p-3 rounded-xl bg-slate-950 text-amber-200 text-[11px] font-mono overflow-x-auto leading-relaxed border border-slate-800 whitespace-pre-wrap break-all"
-                        dir="ltr"
-                      >
-                        {claudeCliDisplay}
-                      </pre>
+                      <p className="text-xs text-slate-700 dark:text-slate-200 font-medium leading-relaxed">
+                        &quot;{firstTestPrompt}&quot;
+                      </p>
                     </div>
 
-                    {/* Option B: Claude Desktop JSON */}
-                    <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-700">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                          אפשרות ב׳ — Claude Desktop (אפליקציית שולחן עבודה):
-                        </span>
-                        <div className="flex items-center gap-1.5">
+                    {/* Role-tailored prompts */}
+                    <div className="space-y-1.5">
+                      {rolePrompts.map((item) => (
+                        <div
+                          key={item.id}
+                          className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex items-start justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-extrabold text-slate-900 dark:text-slate-100">
+                              {item.title}
+                            </div>
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                              &quot;{item.text}&quot;
+                            </p>
+                          </div>
                           <button
                             type="button"
-                            onClick={() => handleCopy('claude-desktop', antigravityJsonReal)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-[11px] font-bold cursor-pointer transition"
+                            onClick={() => handleCopy(item.id, item.text)}
+                            className="p-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-slate-200 dark:border-slate-700 cursor-pointer transition shrink-0"
+                            title="העתק דוגמה"
                           >
-                            {copiedId === 'claude-desktop' ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                <span className="text-emerald-600 dark:text-emerald-400">הועתק!</span>
-                              </>
+                            {copiedId === item.id ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
                             ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" />
-                                <span>העתק JSON מלא</span>
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy('claude-desktop-entry', entrySnippetReal)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold cursor-pointer transition"
-                          >
-                            {copiedId === 'claude-desktop-entry' ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                <span className="text-emerald-600 dark:text-emerald-400">הועתק!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" />
-                                <span>רק בלוק פנימי</span>
-                              </>
+                              <Copy className="w-3.5 h-3.5" />
                             )}
                           </button>
                         </div>
-                      </div>
-                      <ol className="text-[11px] text-slate-600 dark:text-slate-300 space-y-1 list-decimal pr-4 leading-relaxed">
-                        <li>
-                          בתוך Claude Desktop היכנס ל-<strong>Settings</strong> ← <strong>Developer</strong> ←{' '}
-                          <strong>Edit Config</strong> (ייפתח הקובץ{' '}
-                          <code className="font-mono">claude_desktop_config.json</code>).
-                        </li>
-                        <li>הדבק את ה-JSON המלא (או רק את הבלוק הפנימי אם כבר יש שרתים) ושמור.</li>
-                        <li><strong>סגור לגמרי</strong> את Claude Desktop (כולל מהסמל ליד השעון) ופתח אותו מחדש.</li>
-                      </ol>
-                      <pre
-                        className="p-3 rounded-xl bg-slate-950 text-slate-200 text-[11px] font-mono overflow-x-auto leading-relaxed border border-slate-800"
-                        dir="ltr"
-                      >
-                        {antigravityJsonDisplay}
-                      </pre>
+                      ))}
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Step 3: First Test & Copyable Prompt Examples */}
-              <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 space-y-3">
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-emerald-950 dark:text-emerald-200">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-black shrink-0">
-                    3
-                  </span>
-                  <PlayCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>בדיקה ראשונה ודוגמאות מה לכתוב לסוכן</span>
-                </div>
-
-                {/* First 10-second verification prompt */}
-                <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-200 dark:border-emerald-800/80 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>בדיקה ראשונה (תדע תוך 5 שניות שזה עובד!):</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('first-test', firstTestPrompt)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer transition shrink-0"
-                    >
-                      {copiedId === 'first-test' ? (
-                        <>
-                          <Check className="w-3 h-3" />
-                          <span>הועתק!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>העתק הודעה</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <p className="text-xs text-slate-700 dark:text-slate-200 font-medium leading-relaxed">
-                    &quot;{firstTestPrompt}&quot;
-                  </p>
-                </div>
-
-                {/* Tailored workflow prompts */}
-                <div className="space-y-2">
-                  <div className="text-[11px] font-bold text-emerald-900 dark:text-emerald-300">
-                    דוגמאות לשימוש יומיומי ({roleLabel}):
-                  </div>
-                  <div className="space-y-1.5">
-                    {rolePrompts.map((item) => (
-                      <div
-                        key={item.id}
-                        className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/70 border border-emerald-200/70 dark:border-emerald-900/70 flex items-start justify-between gap-2"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-extrabold text-slate-800 dark:text-slate-100">
-                            {item.title}
-                          </div>
-                          <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
-                            &quot;{item.text}&quot;
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(item.id, item.text)}
-                          className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer transition shrink-0"
-                          title="העתק דוגמה"
-                        >
-                          {copiedId === item.id ? (
-                            <Check className="w-3.5 h-3.5" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Collapsible FAQ & Troubleshooting */}
+              {/* Accordion 3: FAQ & Troubleshooting */}
               <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setIsFaqOpen((prev) => !prev)}
+                  onClick={() => toggleGuideSection('faq')}
                   className="w-full flex items-center justify-between gap-2 px-4 py-3 text-right hover:bg-slate-50 dark:hover:bg-slate-800/70 transition cursor-pointer"
                 >
-                  <span className="flex items-center gap-2 text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                    <HelpCircle className="w-4 h-4 text-indigo-500 shrink-0" />
+                  <span className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    <HelpCircle className="w-4 h-4 text-amber-500 shrink-0" />
                     <span>שאלות נפוצות ופתרון תקלות</span>
                   </span>
                   <ChevronDown
                     className={`w-4 h-4 text-slate-400 transition-transform ${
-                      isFaqOpen ? 'rotate-180' : ''
+                      openGuideSection === 'faq' ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
-                {isFaqOpen && (
-                  <div className="px-4 pb-4 pt-1 space-y-2.5 text-[11px] text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
+                {openGuideSection === 'faq' && (
+                  <div className="px-4 pb-4 pt-2 space-y-2.5 text-[11px] text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
                     <div>
                       <strong className="text-slate-900 dark:text-slate-100">
                         הסוכן אומר ש-&quot;node&quot; לא מזוהה?
@@ -680,13 +723,13 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
                       <span dir="ltr" className="font-mono text-indigo-600 dark:text-indigo-400">
                         nodejs.org
                       </span>
-                      , ואז לסגור ולפתוח מחדש את Antigravity או Claude.
+                      , ואז לפתוח מחדש את Antigravity או Claude.
                     </div>
                     <div>
                       <strong className="text-slate-900 dark:text-slate-100">
                         שיניתי סיסמה או קיבלתי הודעה שהטוקן פג?
                       </strong>{' '}
-                      שינוי סיסמה, הסרה מהצוות או החלפת מפתח מבטלים את הטוקן הישן אוטומטית. פשוט היכנס שוב ל<strong>סוכן AI</strong>, העתק את ההגדרה החדשה והדבק במקום הישנה.
+                      שינוי סיסמה או הסרה מהצוות מבטלים את הטוקן הישן אוטומטית. חזור ללשונית <strong>חיבור מהיר</strong>, העתק את ההגדרה החדשה והדבק במקום הישנה.
                     </div>
                     <div>
                       <strong className="text-slate-900 dark:text-slate-100">
@@ -698,21 +741,17 @@ export const McpConnectModal: React.FC<McpConnectModalProps> = ({
                       <strong className="text-slate-900 dark:text-slate-100">
                         אפשר לשתף את הטוקן שלי עם חבר צוות?
                       </strong>{' '}
-                      <strong>לא!</strong> הטוקן אישי ומתעד כל פעולה על שמך. כל חבר צוות מפיק לעצמו טוקן משלו בלחיצה על <strong>סוכן AI</strong> מתוך החשבון שלו.
+                      <strong>לא!</strong> הטוקן אישי ומתעד כל פעולה על שמך. כל חבר צוות מפיק טוקן משלו מתוך החשבון שלו.
                     </div>
                   </div>
                 )}
               </div>
-
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center">
-                הטוקן אישי לחשבון שלך (ללא סיסמה גלויה) — אל תשתף אותו עם אחרים. כל פעולה של הסוכן מופיעה מיד בזמן אמת בלוח ומתועדת ביומן הפעולות.
-              </p>
-            </>
+            </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end px-6 py-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="flex justify-end px-4 sm:px-6 py-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 shrink-0">
           <button
             type="button"
             onClick={onClose}

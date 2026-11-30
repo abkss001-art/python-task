@@ -10,7 +10,9 @@ import {
   EyeOff,
   Loader2,
   ShieldCheck,
-  Power
+  Power,
+  ChevronDown,
+  HelpCircle
 } from 'lucide-react';
 import { syncService } from '../services/syncService';
 import { useModalUx } from '../utils/modalViewportAndBack';
@@ -27,6 +29,7 @@ export const AdminMcpModal: React.FC<AdminMcpModalProps> = ({ onBack, onClose })
   const [debugToken, setDebugToken] = useState<string>(initialCfg.appCheckDebugToken);
   const [enabled, setEnabled] = useState<boolean>(initialCfg.enabled);
   const [showToken, setShowToken] = useState<boolean>(false);
+  const [isGuideOpen, setIsGuideOpen] = useState<boolean>(() => !initialCfg.appCheckDebugToken.trim());
   const [isTesting, setIsTesting] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -148,12 +151,22 @@ export const AdminMcpModal: React.FC<AdminMcpModalProps> = ({ onBack, onClose })
             </button>
           </div>
 
-          {/* 30-second Firebase Console Setup Instructions */}
-          <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-indigo-950 dark:text-indigo-200">
-                איך מפיקים טוקן חד-פעמי ב-Firebase Console (30 שניות):
-              </span>
+          {/* Collapsible 30-second Firebase Console Setup Instructions (closed automatically once token is configured) */}
+          <div className="rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800/80 overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+              <button
+                type="button"
+                onClick={() => setIsGuideOpen((prev) => !prev)}
+                className="flex items-center gap-2 text-xs font-extrabold text-indigo-950 dark:text-indigo-200 cursor-pointer text-right flex-1 min-w-0"
+              >
+                <HelpCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span className="truncate">הוראות הפקת טוקן ב-Firebase Console</span>
+                <ChevronDown
+                  className={`w-4 h-4 text-indigo-500 transition-transform shrink-0 ${
+                    isGuideOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
               <a
                 href={consoleUrl}
                 target="_blank"
@@ -164,11 +177,13 @@ export const AdminMcpModal: React.FC<AdminMcpModalProps> = ({ onBack, onClose })
                 <ExternalLink className="w-3 h-3" />
               </a>
             </div>
-            <ol className="text-[11px] text-indigo-900/90 dark:text-indigo-200 space-y-1 list-decimal pr-4 leading-relaxed">
-              <li>לחץ על שלוש הנקודות ליד האפליקציה ובחר <strong>Manage debug tokens</strong>.</li>
-              <li>לחץ <strong>Add debug token</strong>, תן לו שם (למשל <code className="font-mono">TzavMan-MCP</code>) ולחץ <strong>Generate token</strong> + <strong>Save</strong>.</li>
-              <li>העתק את הטוקן שנוצר (פורמט UUID) והדבק אותו כאן למטה.</li>
-            </ol>
+            {isGuideOpen && (
+              <ol className="px-4 pb-3.5 pt-1 text-[11px] text-indigo-900/90 dark:text-indigo-200 space-y-1 list-decimal pr-8 leading-relaxed border-t border-indigo-200/70 dark:border-indigo-800/60">
+                <li>לחץ על שלוש הנקודות ליד האפליקציה ובחר <strong>Manage debug tokens</strong>.</li>
+                <li>לחץ <strong>Add debug token</strong>, תן לו שם (למשל <code className="font-mono">TzavMan-MCP</code>) ולחץ <strong>Generate token</strong> + <strong>Save</strong>.</li>
+                <li>העתק את הטוקן שנוצר (פורמט UUID) והדבק אותו כאן למטה.</li>
+              </ol>
+            )}
           </div>
 
           {/* Token Input */}
