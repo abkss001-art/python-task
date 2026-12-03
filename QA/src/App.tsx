@@ -21,6 +21,7 @@ import {
 } from './utils/chatUtils';
 import { syncService, isSystemAdminAction } from './services/syncService';
 import { Navbar } from './components/Navbar';
+import { AppSidebar } from './components/AppSidebar';
 import { FilterBar } from './components/FilterBar';
 import { IssueCard } from './components/IssueCard';
 import { SmartTableView } from './components/SmartTableView';
@@ -109,6 +110,7 @@ import {
 const AUTH_STORAGE_KEY = envStorageKey('std_qa_auth_user_v1');
 const LAST_ACTIVE_SYSTEM_KEY = envStorageKey('std_qa_last_active_system_v1');
 const SHORTCUT_BANNER_STORAGE_KEY = envStorageKey('std_qa_dismissed_shortcut_banner_v1');
+const SIDEBAR_OPEN_STORAGE_KEY = envStorageKey('tzavman_sidebar_open_v1');
 
 export function App() {
   const [systems, setSystems] = useState<string[]>([]);
@@ -266,24 +268,67 @@ export function App() {
   // Live Notification Toast & Highlight
   const [liveToast, setLiveToast] = useState<string | null>(null);
   const [highlightedIssueId, setHighlightedIssueId] = useState<string | null>(null);
-  const [isSystemSwitcherOpen, setIsSystemSwitcherOpen] = useState(false);
-  const systemSwitcherRef = useRef<HTMLDivElement>(null);
 
-  // Close system switcher on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        systemSwitcherRef.current &&
-        !systemSwitcherRef.current.contains(e.target as Node)
-      ) {
-        setIsSystemSwitcherOpen(false);
-      }
-    };
-    if (isSystemSwitcherOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+  // Collapsible Sidebar (Desktop persisted in localStorage) + Mobile Slide-Over Drawer
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(SIDEBAR_OPEN_STORAGE_KEY);
+      if (saved === '0' || saved === 'false') return false;
+      if (saved === '1' || saved === 'true') return true;
+    } catch {
+      // ignore storage errors
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isSystemSwitcherOpen]);
+    return true;
+  });
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
+  const [isStandalonePwa, setIsStandalonePwa] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const mq = window.matchMedia?.('(display-mode: standalone)')?.matches;
+      const iosStandalone = Boolean((window.navigator as { standalone?: boolean }).standalone);
+      return Boolean(mq || iosStandalone);
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleDesktopSidebar = useCallback(() => {
+    setIsDesktopSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_OPEN_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const handleCloseDesktopSidebar = useCallback(() => {
+    setIsDesktopSidebarOpen(false);
+    try {
+      localStorage.setItem(SIDEBAR_OPEN_STORAGE_KEY, '0');
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleTriggerSidebarInstall = useCallback(async () => {
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice?.outcome === 'accepted') {
+          setDeferredInstallPrompt(null);
+          setIsStandalonePwa(true);
+        }
+        return;
+      } catch {
+        // fallback to install modal below
+      }
+    }
+    setIsInstallModalOpen(true);
+  }, [deferredInstallPrompt]);
 
   // Mobile Back button / swipe-back support for system view, App-level inline modals & Double-Back to Exit
   const showExitPrompt = useExitPromptNotice();
@@ -2198,69 +2243,36 @@ export function App() {
     );
   }
 
+  const totalUnreadChatCount = visibleSystems.reduce(
+    (sum, sys) => sum + (unreadChatBySystem[sys] || 0),
+    0
+  );
+  const activeSystemUnreadChatCount =
+    activeSystem && activeSystem !== 'HOME' ? unreadChatBySystem[activeSystem] || 0 : 0;
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors" dir="rtl">
+    <div className="min-h-screen flex flex-col tzv-app-canvas text-slate-900 dark:text-slate-100 transition-colors" dir="rtl">
       <StagingBanner />
-      {/* Top Navigation & System Bar */}
+      {/* Minimalist Single-Row Top Header (Zero horizontal scroll rows) */}
       <Navbar
         systems={visibleSystems}
         archivedSystems={archivedSystems}
         activeSystem={activeSystem}
         onSelectSystem={handleSelectSystem}
-        onAddSystem={handleAddSystem}
-        onManageSystem={(sys) => setSystemToManage(sys)}
-        onRequestRemoveSystem={(sys) => setSystemToManage(sys)}
-        onOpenArchiveModal={() => setIsArchiveModalOpen(true)}
-        onOpenAdminReport={() => {
-          if (isAdmin) setIsAdminReportOpen(true);
-        }}
-        onOpenAdminBackup={() => {
-          if (isAdmin) setIsAdminBackupOpen(true);
-        }}
-        onOpenTeamModal={() => {
-          if (isAdmin) setIsTeamModalOpen(true);
-        }}
-        onOpenSecurityModal={() => {
-          if (isAdmin) setIsAdminSecurityOpen(true);
-        }}
-        onOpenAdminToolsModal={() => {
-          if (isAdmin) {
-            setAdminToolsInitialView('main');
-            setIsAdminToolsOpen(true);
-          }
-        }}
-        onOpenMcpModal={() => setIsMcpModalOpen(true)}
-        onOpenProfileModal={() => setIsProfileModalOpen(true)}
-        pendingJoinRequestsCount={isAdmin ? pendingJoinRequestsCount : 0}
-        onManualSync={() => {
-          syncService.requestManualSync();
-          setLiveToast('🔄 מרענן נתונים...');
-          setTimeout(() => setLiveToast(null), 2500);
-        }}
         issues={issues}
-        syncStatus={syncStatus}
         currentUserName={currentUserName}
-        currentUserRole={currentUserRole}
-        canCreateOrEdit={canCreateOrEdit}
-        onOpenNewIssue={() => {
-          if (!canCreateOrEdit) return;
-          setEditingIssue(null);
-          setIsIssueModalOpen(true);
-        }}
-        onOpenFirebaseModal={() => {
-          if (isAdmin) setIsFirebaseModalOpen(true);
-        }}
         isAdmin={isAdmin}
-        onLogoutUser={handleLogoutUser}
-        notificationsEnabled={notificationsEnabled}
-        onInstallAndNotify={handleInstallAndNotify}
-        theme={theme}
-        onToggleTheme={toggleTheme}
+        pendingJoinRequestsCount={isAdmin ? pendingJoinRequestsCount : 0}
+        isDesktopSidebarOpen={isDesktopSidebarOpen}
+        isMobileSidebarOpen={isMobileSidebarOpen}
+        onToggleDesktopSidebar={handleToggleDesktopSidebar}
+        onToggleMobileSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
+        onOpenProfileModal={() => setIsProfileModalOpen(true)}
       />
 
       {/* Floating Real-Time Event Toast (positioned cleanly above MobileBottomNav on phones) */}
       {liveToast && (
-        <div className="fixed bottom-24 md:bottom-5 left-3 right-3 sm:right-auto sm:left-5 z-[95] flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-2xl border border-indigo-500/40 animate-bounce">
+        <div className="fixed bottom-24 md:bottom-5 left-3 right-3 sm:right-auto sm:left-5 z-[95] flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-2xl border border-blue-500/40 animate-bounce">
           <Radio className="w-4 h-4 text-emerald-400 animate-pulse shrink-0" />
           <span className="rtl-safe">{liveToast}</span>
         </div>
@@ -2268,7 +2280,7 @@ export function App() {
 
       {/* Protection #3: Global 10-Second Undo Rejection Bar (stays visible even after closing the modal!) */}
       {isAdmin && pendingUndoRejections.length > 0 && (
-        <div className="fixed bottom-20 md:bottom-5 right-4 left-4 sm:left-auto sm:max-w-md z-55 space-y-2">
+        <div className="fixed bottom-24 md:bottom-5 right-4 left-4 sm:left-auto sm:max-w-md z-55 space-y-2">
           {pendingUndoRejections.map((item) => (
             <div
               key={item.request.uid}
@@ -2299,8 +2311,84 @@ export function App() {
         </div>
       )}
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8">
+      {/* Workspace Shell: Collapsible Right Sidebar / Mobile Drawer + Main Content */}
+      <div className="flex flex-1 min-w-0 items-start">
+        <AppSidebar
+          isDesktopOpen={isDesktopSidebarOpen}
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseDesktop={handleCloseDesktopSidebar}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          systems={visibleSystems}
+          archivedSystems={archivedSystems}
+          activeSystem={activeSystem}
+          issues={issues}
+          unreadChatBySystem={unreadChatBySystem}
+          typingBySystem={typingBySystem}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onSelectSystem={handleSelectSystem}
+          onAddSystem={handleAddSystem}
+          onManageSystem={isAdmin ? (sys) => setSystemToManage(sys) : undefined}
+          canCreateOrEdit={canCreateOrEdit}
+          onOpenNewIssue={() => {
+            if (!canCreateOrEdit) return;
+            setEditingIssue(null);
+            setIsIssueModalOpen(true);
+          }}
+          onOpenSystemChat={(sys) => handleOpenSystemChat(sys)}
+          onOpenMcpModal={() => setIsMcpModalOpen(true)}
+          notificationsEnabled={notificationsEnabled}
+          onInstallAndNotify={handleInstallAndNotify}
+          canInstallApp={Boolean(deferredInstallPrompt) || !isStandalonePwa}
+          onInstallAppClick={handleTriggerSidebarInstall}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          isAdmin={isAdmin}
+          pendingJoinRequestsCount={isAdmin ? pendingJoinRequestsCount : 0}
+          onOpenAdminToolsModal={() => {
+            if (isAdmin) {
+              setAdminToolsInitialView('main');
+              setIsAdminToolsOpen(true);
+            }
+          }}
+          onOpenTeamModal={() => {
+            if (isAdmin) setIsTeamModalOpen(true);
+          }}
+          onOpenJoinRequestsModal={() => {
+            if (isAdmin) {
+              setJoinRequestsReturnTo(null);
+              setIsJoinRequestsModalOpen(true);
+            }
+          }}
+          onOpenAdminReport={() => {
+            if (isAdmin) setIsAdminReportOpen(true);
+          }}
+          onOpenArchiveModal={() => {
+            if (isAdmin) {
+              setArchiveReturnToTools(false);
+              setIsArchiveModalOpen(true);
+            }
+          }}
+          onOpenDevVaultModal={() => {
+            if (isAdmin) {
+              setAdminToolsInitialView('dev');
+              setIsAdminToolsOpen(true);
+            }
+          }}
+          currentUserName={currentUserName}
+          currentUserRole={currentUserRole}
+          syncStatus={syncStatus}
+          onManualSync={() => {
+            syncService.requestManualSync();
+            setLiveToast('🔄 מרענן נתונים...');
+            setTimeout(() => setLiveToast(null), 2500);
+          }}
+          onOpenProfileModal={() => setIsProfileModalOpen(true)}
+          onLogoutUser={handleLogoutUser}
+        />
+
+        {/* Main Content Area */}
+        <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3.5 sm:py-5 pb-28 md:pb-8">
         {/* Clean Reconnect Banner when Live Sync is delayed or temporarily disconnected */}
         {syncDisconnectedLong && !syncStatus.connected && (
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100 shadow-xs">
@@ -2464,195 +2552,35 @@ export function App() {
           />
         ) : (
           <>
-            {/* System Breadcrumb & Switcher Bar */}
-            <div className="flex items-center justify-between gap-2 flex-wrap mb-3 px-1">
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <button
-                  type="button"
-                  onClick={() => handleSelectSystem('HOME')}
-                  className="flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                  title="חזור לדף הבית לבחירת מערכת"
-                >
-                  <Home className="w-3.5 h-3.5" />
-                  <span>דף הבית</span>
-                </button>
-                <span>/</span>
-                <span className="font-extrabold text-slate-800 dark:text-slate-200 bidi-isolate">
-                  מערכת {activeSystem}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {/* Team Group Chat Button */}
-                {(() => {
-                  const sysUnread = unreadChatBySystem[activeSystem] || 0;
-                  const sysTyping = (typingBySystem[activeSystem] || []).length > 0;
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenSystemChat(activeSystem)}
-                      className={`relative text-xs font-bold transition flex items-center gap-1.5 cursor-pointer px-3.5 py-1.5 rounded-xl border shadow-2xs ${
-                        isChatDrawerOpen
-                          ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
-                          : sysUnread > 0
-                          ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/70'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
-                      }`}
-                      title={`פתח צ׳אט קבוצתי של מערכת ${activeSystem}`}
-                    >
-                      <MessageCircle
-                        className={`w-3.5 h-3.5 ${
-                          isChatDrawerOpen
-                            ? 'text-white'
-                            : 'text-indigo-600 dark:text-indigo-400'
-                        }`}
-                      />
-                      <span>צ׳אט צוות</span>
-                      {sysTyping && (
-                        <span
-                          className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"
-                          title="מישהו כותב עכשיו..."
-                        />
-                      )}
-                      {sysUnread > 0 && (
-                        <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-mono leading-tight">
-                          {sysUnread > 99 ? '99+' : sysUnread}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })()}
-
-              {/* System Switcher Button & Dropdown */}
-              <div className="relative" ref={systemSwitcherRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsSystemSwitcherOpen((prev) => !prev)}
-                  className={`text-xs font-bold transition flex items-center gap-1.5 cursor-pointer px-3.5 py-1.5 rounded-xl border shadow-2xs ${
-                    isSystemSwitcherOpen
-                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
-                  }`}
-                  title="החלף למערכת אחרת"
-                >
-                  <Layers className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>החלף מערכת</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      isSystemSwitcherOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {/* Dropdown Menu of all Systems */}
-                {isSystemSwitcherOpen && (
-                  <div
-                    className="absolute left-0 mt-2 w-64 sm:w-72 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150"
-                    dir="rtl"
-                  >
-                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800 mb-1">
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5 text-indigo-500" />
-                        <span>בחר מערכת לעבודה:</span>
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-mono">
-                        {visibleSystems.length} מערכות
-                      </span>
-                    </div>
-
-                    <div className="max-h-60 overflow-y-auto space-y-1 py-1">
-                      {visibleSystems.map((sys) => {
-                        const isCurrent = activeSystem === sys;
-                        const count = issues.filter((i) => i.system === sys).length;
-                        const criticalCount = issues.filter(
-                          (i) => i.system === sys && i.severity === 'קריטית' && i.status !== 'נבדק תקין'
-                        ).length;
-
-                        return (
-                          <button
-                            key={sys}
-                            type="button"
-                            onClick={() => {
-                              handleSelectSystem(sys);
-                              setIsSystemSwitcherOpen(false);
-                            }}
-                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-right ${
-                              isCurrent
-                                ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800'
-                                : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 truncate">
-                              <span
-                                className={`w-2 h-2 rounded-full shrink-0 ${
-                                  isCurrent ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-600'
-                                }`}
-                              />
-                              <span className="truncate bidi-isolate">{sys}</span>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {criticalCount > 0 && (
-                                <span className="flex items-center text-[10px] text-rose-600 dark:text-rose-400 font-mono">
-                                  <Flame className="w-3 h-3 fill-rose-500 text-rose-500" />
-                                  <span>{criticalCount}</span>
-                                </span>
-                              )}
-                              <span
-                                className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${
-                                  isCurrent
-                                    ? 'bg-indigo-200/60 dark:bg-indigo-900 text-indigo-900 dark:text-indigo-200'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                                }`}
-                              >
-                                {count}
-                              </span>
-                              {isCurrent && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 ml-1" />}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Bottom option to return to Home Page */}
-                    <div className="pt-1 mt-1 border-t border-slate-100 dark:border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleSelectSystem('HOME');
-                          setIsSystemSwitcherOpen(false);
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
-                      >
-                        <Home className="w-3.5 h-3.5" />
-                        <span>חזור לדף הבית הראשי</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-              </div>
-            </div>
-
-            {/* Search, Filter & View Switcher Bar */}
+            {/* Search, Filter & View Switcher Bar (Clean & high on screen — duplicate switcher bar removed!) */}
             <FilterBar
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
-          platformFilter={platformFilter}
-          onPlatformFilterChange={setPlatformFilter}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-          quickPreset={quickPreset}
-          onQuickPresetChange={setQuickPreset}
-          myIssuesCount={myIssuesCount}
-          criticalIssuesCount={criticalIssuesCount}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          systemIssues={systemIssues}
-          filteredCount={filteredIssues.length}
-          onExportCsv={handleExportCsv}
-          onResetFilters={resetFilters}
-        />
+              platformFilter={platformFilter}
+              onPlatformFilterChange={setPlatformFilter}
+              statusFilter={statusFilter}
+              onStatusFilterChange={setStatusFilter}
+              quickPreset={quickPreset}
+              onQuickPresetChange={setQuickPreset}
+              myIssuesCount={myIssuesCount}
+              criticalIssuesCount={criticalIssuesCount}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              systemIssues={systemIssues}
+              filteredCount={filteredIssues.length}
+              onExportCsv={handleExportCsv}
+              onResetFilters={resetFilters}
+              canCreateOrEdit={canCreateOrEdit}
+              onOpenNewIssue={() => {
+                if (!canCreateOrEdit) return;
+                setEditingIssue(null);
+                setIsIssueModalOpen(true);
+              }}
+              onOpenSystemChat={() => handleOpenSystemChat(activeSystem)}
+              unreadChatCount={activeSystemUnreadChatCount}
+              isChatOpen={isChatDrawerOpen}
+              hasChatTyping={(typingBySystem[activeSystem] || []).length > 0}
+            />
 
         {/* Issues Display: Empty Systems OR Empty Filter OR Cards Grid OR Kanban Board OR Smart Table */}
         {visibleSystems.length === 0 ? (
@@ -2792,14 +2720,20 @@ export function App() {
         )}
           </>
         )}
-      </main>
+        </main>
+      </div>
 
       {/* Smart Direction-Aware Floating Scroll-to-Top Button */}
       <ScrollToTopButton
-        disabled={activeSystem === 'HOME' || isChatDrawerOpen || Boolean(lightboxData)}
+        disabled={
+          activeSystem === 'HOME' ||
+          isChatDrawerOpen ||
+          isMobileSidebarOpen ||
+          Boolean(lightboxData)
+        }
       />
 
-      {/* Mobile Bottom Navigation Bar (Visible on mobile/tablet screens) */}
+      {/* Concept C Floating Pill Dock + Separate '+' FAB (Mobile phones only) */}
       <MobileBottomNav
         viewMode={viewMode}
         onViewModeChange={setViewMode}
@@ -2812,14 +2746,16 @@ export function App() {
           setEditingIssue(null);
           setIsIssueModalOpen(true);
         }}
-        syncStatus={syncStatus}
-        onManualSync={() => {
-          syncService.requestManualSync();
-          setLiveToast('🔄 מרענן נתונים...');
-          setTimeout(() => setLiveToast(null), 2500);
+        totalUnreadChatCount={totalUnreadChatCount}
+        activeSystemUnreadChatCount={activeSystemUnreadChatCount}
+        unreadChatBySystem={unreadChatBySystem}
+        onOpenChat={() => {
+          if (activeSystem && activeSystem !== 'HOME') {
+            handleOpenSystemChat(activeSystem);
+          }
         }}
-        theme={theme}
-        onToggleTheme={toggleTheme}
+        onOpenSystemChat={(sys) => handleOpenSystemChat(sys)}
+        isSidebarOpen={isMobileSidebarOpen}
       />
 
       {/* Create / Edit Issue Modal (QA & Admin only — includes built-in Excel/CSV Import tab) */}

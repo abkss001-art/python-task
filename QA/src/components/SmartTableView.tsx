@@ -228,85 +228,90 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden" dir="rtl">
-      {/* Mobile Horizontal Scroll Controller & Quick Navigation Bar */}
-      <div className="block lg:hidden bg-slate-50 dark:bg-slate-950 p-2.5 border-b border-slate-200 dark:border-slate-800">
+    <div
+      className="bg-white dark:bg-[#111826] rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden"
+      dir="rtl"
+    >
+      {/* Mobile Horizontal Scroll Controller & Quick Column Jump Bar */}
+      <div className="block lg:hidden bg-slate-50/90 dark:bg-[#0e1420] p-2.5 border-b border-slate-200/90 dark:border-slate-800">
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span>פס גלילה לטבלה</span>
+            <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            <span>ניווט מהיר בטבלה</span>
           </div>
 
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={scrollToRightEdge}
-              className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition cursor-pointer text-xs flex items-center gap-0.5"
+              className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-blue-600 transition-colors cursor-pointer text-xs flex items-center gap-0.5"
               title="קפוץ לתחילת הטבלה (ימין)"
             >
-              <ChevronsRight className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <ChevronsRight className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
               <span className="text-[10px] font-bold">התחלה</span>
             </button>
 
             <button
               type="button"
               onClick={() => scrollByDelta(220)}
-              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition cursor-pointer"
+              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition-colors cursor-pointer"
               title="גלול ימינה"
+              aria-label="גלול ימינה"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => scrollByDelta(-220)}
-              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition cursor-pointer"
+              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition-colors cursor-pointer"
               title="גלול שמאלה"
+              aria-label="גלול שמאלה"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={scrollToLeftEdge}
-              className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition cursor-pointer text-xs flex items-center gap-0.5"
+              className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-blue-600 transition-colors cursor-pointer text-xs flex items-center gap-0.5"
               title="קפוץ לסוף הטבלה (פעולות)"
             >
               <span className="text-[10px] font-bold">סוף</span>
-              <ChevronsLeft className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <ChevronsLeft className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Quick Column Jump Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-[11px] font-bold">
+        {/* Clean Quick Column Jump Chips */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-[11px] font-bold">
           <button
             type="button"
             onClick={scrollToRightEdge}
-            className="shrink-0 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition cursor-pointer"
+            className="shrink-0 px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 transition-colors cursor-pointer"
           >
-            🎯 מזהה תסריט
+            מזהה תסריט
           </button>
           <button
             type="button"
             onClick={() => scrollToColumnRatio(0.35)}
-            className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition cursor-pointer"
+            className="shrink-0 px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
           >
-            📝 נושא התקלה
+            נושא התקלה
           </button>
           <button
             type="button"
             onClick={() => scrollToColumnRatio(0.7)}
-            className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition cursor-pointer"
+            className="shrink-0 px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
           >
-            🚦 סטטוס
+            סטטוס והערות
           </button>
           <button
             type="button"
             onClick={scrollToLeftEdge}
-            className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition cursor-pointer"
+            className="shrink-0 px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
           >
-            ⚙️ פעולות ועריכה
+            פעולות ועריכה
           </button>
         </div>
       </div>
@@ -317,67 +322,67 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
       >
         <table className="w-full text-right border-collapse">
           <thead>
-            <tr className="bg-slate-900 dark:bg-slate-950 text-white text-xs font-bold border-b border-slate-800 dark:border-slate-800">
-              {showSystemColumn && <th className="py-3.5 px-3.5 whitespace-nowrap">מערכת</th>}
-              <th className="py-3.5 px-3.5 whitespace-nowrap">
+            <tr className="bg-slate-50/95 dark:bg-[#172033]/90 text-slate-600 dark:text-slate-300 text-xs font-extrabold border-b border-slate-200/90 dark:border-slate-800">
+              {showSystemColumn && <th className="py-3 px-3.5 whitespace-nowrap">מערכת</th>}
+              <th className="py-3 px-3.5 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => handleSort('testCaseId')}
-                  className="flex items-center gap-1.5 hover:text-indigo-300 transition cursor-pointer"
+                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
                 >
-                  <span>מזהה תסריט</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-70" />
+                  <span>מזהה</span>
+                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
                 </button>
               </th>
-              <th className="py-3.5 px-3.5 whitespace-nowrap">
+              <th className="py-3 px-3.5 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => handleSort('platform')}
-                  className="flex items-center gap-1.5 hover:text-indigo-300 transition cursor-pointer"
+                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
                 >
                   <span>פלטפורמה</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-70" />
+                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
                 </button>
               </th>
-              <th className="py-3.5 px-3.5 whitespace-nowrap">
+              <th className="py-3 px-3.5 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => handleSort('severity')}
-                  className="flex items-center gap-1.5 hover:text-indigo-300 transition cursor-pointer"
+                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
                 >
                   <span>חומרה</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-70" />
+                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
                 </button>
               </th>
-              <th className="py-3.5 px-4 min-w-[260px]">נושא התקלה ומהות השגיאה</th>
-              <th className="py-3.5 px-3.5 whitespace-nowrap">צילומי מסך</th>
-              <th className="py-3.5 px-3.5 whitespace-nowrap">
+              <th className="py-3 px-4 min-w-[260px]">נושא התקלה ומהות השגיאה</th>
+              <th className="py-3 px-3.5 whitespace-nowrap">צילומי מסך</th>
+              <th className="py-3 px-3.5 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => handleSort('status')}
-                  className="flex items-center gap-1.5 hover:text-indigo-300 transition cursor-pointer"
+                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
                 >
                   <span>סטטוס</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-70" />
+                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
                 </button>
               </th>
-              <th className="py-3.5 px-3.5 whitespace-nowrap">הערות והיסטוריה</th>
-              <th className="py-3.5 px-3.5 whitespace-nowrap">
+              <th className="py-3 px-3.5 whitespace-nowrap">הערות והיסטוריה</th>
+              <th className="py-3 px-3.5 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => handleSort('updatedAt')}
-                  className="flex items-center gap-1.5 hover:text-indigo-300 transition cursor-pointer"
+                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
                 >
                   <span>עדכון אחרון</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-70" />
+                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
                 </button>
               </th>
               {(canEdit || canDelete || Boolean(onDiscussInChat)) && (
-                <th className="py-3.5 px-3.5 text-center whitespace-nowrap">פעולות</th>
+                <th className="py-3 px-3.5 text-center whitespace-nowrap">פעולות</th>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800 text-sm">
+          <tbody className="divide-y divide-slate-200/75 dark:divide-slate-800/90 text-sm">
             {sortedIssues.map((issue) => {
               const statusStyle = STATUS_CONFIG[issue.status] || STATUS_CONFIG['פתוח'];
               const sev = issue.severity || 'בינונית';
@@ -399,73 +404,73 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                 <React.Fragment key={issue.id}>
                   <tr
                     id={`issue-item-${issue.id}`}
-                    className={`hover:bg-slate-50/90 dark:hover:bg-slate-800/60 transition ${
+                    className={`hover:bg-slate-50/90 dark:hover:bg-[#172033]/65 transition-colors ${
                       isHighlighted
-                        ? 'bg-indigo-50/80 dark:bg-indigo-950/50 ring-2 ring-inset ring-indigo-500'
+                        ? 'bg-blue-50/80 dark:bg-blue-950/40 ring-2 ring-inset ring-blue-500'
                         : ''
                     }`}
                   >
                     {showSystemColumn && (
-                      <td className="py-3.5 px-3.5 align-top whitespace-nowrap">
-                        <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-xs bidi-isolate">
+                      <td className="py-3 px-3.5 align-top whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-500/30 font-bold text-xs bidi-isolate">
                           {issue.system}
                         </span>
                       </td>
                     )}
 
-                    {/* Test Case ID */}
-                    <td className="py-3.5 px-3.5 align-top whitespace-nowrap">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-950 text-white font-mono font-bold text-xs">
+                    {/* Test Case ID (Concept A crisp monospace pill) */}
+                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50/90 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-500/30 font-mono font-extrabold text-xs tabular-nums">
                         #{issue.testCaseId}
                       </span>
                     </td>
 
                     {/* Platform */}
-                    <td className="py-3.5 px-3.5 align-top whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">
-                        <PlatformIcon platform={issue.platform} className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 text-xs font-semibold">
+                        <PlatformIcon platform={issue.platform} className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                         <span className="bidi-isolate">{issue.platform}</span>
                       </span>
                     </td>
 
                     {/* Severity */}
-                    <td className="py-3.5 px-3.5 align-top whitespace-nowrap">
+                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-extrabold ${sevStyle.bgBadge} ${sevStyle.textBadge} ${sevStyle.borderBadge}`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${sevStyle.bgBadge} ${sevStyle.textBadge} ${sevStyle.borderBadge}`}
                       >
                         {sev === 'קריטית' ? (
-                          <Flame className="w-3 h-3 text-rose-600" />
+                          <Flame className="w-3 h-3 text-rose-600 dark:text-rose-400" aria-hidden="true" />
                         ) : (
-                          <span className={`w-1.5 h-1.5 rounded-full ${sevStyle.dotColor}`} />
+                          <span className={`w-1.5 h-1.5 rounded-full ${sevStyle.dotColor}`} aria-hidden="true" />
                         )}
                         <span>{sev}</span>
                       </span>
                     </td>
 
                     {/* Subject & Description (Click to open full-text modal) */}
-                    <td className="py-3.5 px-4 align-top max-w-md">
+                    <td className="py-3 px-4 align-top max-w-md">
                       <button
                         type="button"
                         onClick={() => {
                           setCopiedDetailText(false);
                           setViewingIssueId(issue.id);
                         }}
-                        className="group/text block w-full text-right rounded-xl -m-1.5 p-1.5 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="group/text block w-full text-right rounded-lg -m-1.5 p-1.5 hover:bg-blue-50/70 dark:hover:bg-blue-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                         title="לחץ לצפייה במלל המלא"
                       >
-                        <div className="font-bold text-slate-900 dark:text-slate-100 group-hover/text:text-indigo-700 dark:group-hover/text:text-indigo-300 transition rtl-safe">
+                        <div className="font-bold text-slate-900 dark:text-slate-100 group-hover/text:text-blue-700 dark:group-hover/text:text-blue-300 transition-colors rtl-safe leading-snug">
                           {issue.subject}
                         </div>
                         {issue.description && (
-                          <div className="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 rtl-safe">
+                          <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2 rtl-safe leading-relaxed">
                             {issue.description}
                           </div>
                         )}
                         {((issue.description || '').length > 75 ||
                           (issue.description || '').includes('\n') ||
                           (issue.subject || '').length > 55) && (
-                          <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 group-hover/text:underline">
-                            <FileText className="w-3 h-3 shrink-0" />
+                          <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 group-hover/text:underline">
+                            <FileText className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span>לחץ לצפייה במלל המלא</span>
                           </span>
                         )}
@@ -473,7 +478,7 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                     </td>
 
                     {/* Screenshots Preview */}
-                    <td className="py-3.5 px-3.5 align-top whitespace-nowrap">
+                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
                       {issue.screenshots && issue.screenshots.length > 0 ? (
                         <div className="flex items-center gap-1.5">
                           {issue.screenshots.slice(0, 2).map((rawSrc, idx) => {
@@ -490,8 +495,9 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                                   `תסריט #${issue.testCaseId} - ${issue.subject}`
                                 )
                               }
-                              className="relative group/thumb w-14 h-11 rounded-lg bg-slate-900 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center cursor-zoom-in p-0.5 hover:border-indigo-500 transition"
+                              className="relative group/thumb w-14 h-10 rounded-md bg-slate-900 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center cursor-zoom-in p-0.5 hover:border-blue-500 transition-colors"
                               title="לחץ להגדלה במסך מלא + זום"
+                              aria-label={`הגדל צילום מסך ${idx + 1}`}
                             >
                               <img
                                 src={src}
@@ -500,8 +506,8 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                                 decoding="async"
                                 className="max-w-full max-h-full object-contain"
                               />
-                              <span className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/thumb:opacity-100 flex items-center justify-center transition">
-                                <Maximize2 className="w-3.5 h-3.5 text-white" />
+                              <span className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/thumb:opacity-100 flex items-center justify-center transition-opacity">
+                                <Maximize2 className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                               </span>
                             </button>
                             );
@@ -516,27 +522,28 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                                   `תסריט #${issue.testCaseId} - ${issue.subject}`
                                 )
                               }
-                              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                              className="px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer tabular-nums"
                             >
                               +{issue.screenshots.length - 2}
                             </button>
                           )}
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-400">
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          <span>ללא תמונה</span>
+                        <span className="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                          <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>ללא</span>
                         </span>
                       )}
                     </td>
 
-                    {/* Status Dropdown */}
-                    <td className="py-3.5 px-3.5 align-top whitespace-nowrap">
+                    {/* Status Dropdown (Concept A crisp pill) */}
+                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
                       <div className="relative inline-block">
                         <select
                           value={issue.status}
                           onChange={(e) => onStatusChange(issue.id, e.target.value as StdStatus)}
-                          className={`appearance-none pr-6 pl-3 py-1 rounded-full border text-xs font-bold transition cursor-pointer focus:outline-none ${statusStyle.bgBadge} ${statusStyle.textBadge} ${statusStyle.borderBadge}`}
+                          aria-label={`סטטוס לתסריט #${issue.testCaseId}`}
+                          className={`appearance-none pr-6 pl-3 py-1 rounded-md border text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${statusStyle.bgBadge} ${statusStyle.textBadge} ${statusStyle.borderBadge}`}
                         >
                           {STATUSES.map((st) => (
                             <option key={st} value={st} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold">
@@ -545,13 +552,14 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                           ))}
                         </select>
                         <span
-                          className={`w-2 h-2 rounded-full absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${statusStyle.dotColor}`}
+                          className={`w-2 h-2 rounded-full absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${statusStyle.dotColor}`}
+                          aria-hidden="true"
                         />
                       </div>
                     </td>
 
                     {/* Comments Thread Trigger + Unread Indicator */}
-                    <td className="py-3.5 px-3.5 align-top">
+                    <td className="py-3 px-3.5 align-top">
                       <button
                         type="button"
                         onClick={() => {
@@ -563,15 +571,15 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                             markIssueCommentsRead(issue.id, issue.comments.length);
                           }
                         }}
-                        className={`relative flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                        className={`relative flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold transition-colors cursor-pointer tabular-nums ${
                           hasUnreadComments
                             ? 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 ring-2 ring-rose-500/20'
                             : issue.comments.length > 0
-                            ? 'bg-indigo-50/80 hover:bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
-                            : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                            ? 'bg-blue-50/80 hover:bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30'
+                            : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                         }`}
                       >
-                        <MessageSquare className="w-3.5 h-3.5" />
+                        <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{issue.comments.length} הערות</span>
                         {hasUnreadComments && (
                           <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-extrabold animate-pulse">
@@ -579,13 +587,13 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                           </span>
                         )}
                         {isExpanded ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
+                          <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                         ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
+                          <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
                       </button>
                       {lastComment && !isExpanded && (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-300 mt-1 max-w-[180px] truncate rtl-safe font-medium">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 max-w-[180px] truncate rtl-safe font-medium">
                           <span className="font-semibold text-slate-700 dark:text-slate-200">{lastComment.author}:</span>{' '}
                           {lastComment.text}
                         </div>
@@ -593,44 +601,50 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                     </td>
 
                     {/* Updated At */}
-                    <td className="py-3.5 px-3.5 align-top whitespace-nowrap text-xs text-slate-500 dark:text-slate-300">
-                      <div className="font-mono">{formatHebrewDateTime(issue.updatedAt)}</div>
-                      <div className="text-[11px] text-slate-400 dark:text-slate-400 rtl-safe">{issue.createdBy}</div>
+                    <td className="py-3 px-3.5 align-top whitespace-nowrap text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div className="font-mono text-slate-700 dark:text-slate-300">
+                        {formatHebrewDateTime(issue.updatedAt)}
+                      </div>
+                      <div className="text-[11px] text-slate-400 dark:text-slate-500 rtl-safe">
+                        {issue.createdBy}
+                      </div>
                     </td>
 
                     {/* Actions (Chat Tag Link for All Roles, QA/Admin Edit, Admin Delete) */}
                     {(canEdit || canDelete || Boolean(onDiscussInChat)) && (
-                      <td className="py-3.5 px-3.5 align-top whitespace-nowrap text-center">
+                      <td className="py-3 px-3.5 align-top whitespace-nowrap text-center">
                         <div className="flex items-center justify-center gap-1">
                           {onDiscussInChat && (
                             <button
                               type="button"
                               onClick={() => onDiscussInChat(issue)}
-                              className="p-1.5 rounded-lg text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-950/50 transition cursor-pointer"
+                              className="p-1.5 rounded-md text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/15 transition-colors cursor-pointer"
                               title={`דון בתקלה בצ׳אט (מתייג #${issue.testCaseId})`}
                               aria-label={`דון בתקלה #${issue.testCaseId} בצ׳אט`}
                             >
-                              <MessageCircle className="w-4 h-4" />
+                              <MessageCircle className="w-4 h-4" aria-hidden="true" />
                             </button>
                           )}
                           {canEdit && (
                             <button
                               type="button"
                               onClick={() => onEditIssue(issue)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 transition cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                               title="ערוך תקלה"
+                              aria-label={`ערוך תקלה #${issue.testCaseId}`}
                             >
-                              <Edit3 className="w-4 h-4" />
+                              <Edit3 className="w-4 h-4" aria-hidden="true" />
                             </button>
                           )}
                           {canDelete && (
                             <button
                               type="button"
                               onClick={() => onDeleteIssue(issue.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                               title="מחק תקלה (מנהל בלבד)"
+                              aria-label={`מחק תקלה #${issue.testCaseId}`}
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -797,9 +811,9 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
       </div>
 
       {/* Mobile Bottom Quick Scroll Bar Indicator */}
-      <div className="block lg:hidden bg-slate-50 dark:bg-slate-950 px-3 py-2 border-t border-slate-200 dark:border-slate-800 text-center">
+      <div className="block lg:hidden bg-slate-50/90 dark:bg-[#0e1420] px-3 py-2 border-t border-slate-200/90 dark:border-slate-800 text-center">
         <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-          💡 גרור את הטבלה ימינה/שמאלה עם האצבע או השתמש בחצים למעלה כדי לעבור בין העמודות
+          גרור את הטבלה ימינה או שמאלה עם האצבע, או השתמש בניווט המהיר למעלה למעבר בין עמודות
         </span>
       </div>
 

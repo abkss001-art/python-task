@@ -9,6 +9,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    touch-action: manipulation;
   }
 
   html.dark {
@@ -19,11 +20,13 @@
     direction: rtl;
     text-align: right;
     overflow-x: hidden;
+    background-color: #eef2f7;
+    color: #0c1629;
   }
 
   html.dark body {
-    background-color: #090d16;
-    color: #f1f5f9;
+    background-color: #070c17;
+    color: #f0f6ff;
   }
 
   /* Clear readability for all inputs & textareas in dark mode */
@@ -32,6 +35,60 @@
     color: #94a3b8;
     opacity: 0.9;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Concept C ambient canvas backdrop (calm sapphire glow, zero visual noise) */
+.tzv-app-canvas {
+  background-color: #eef2f7;
+  background-image:
+    radial-gradient(circle at 86% 0%, rgba(2, 132, 199, 0.11), transparent 40%),
+    radial-gradient(circle at 12% 4%, rgba(29, 78, 216, 0.08), transparent 36%);
+}
+
+html.dark .tzv-app-canvas {
+  background-color: #070c17;
+  background-image:
+    radial-gradient(circle at 86% 0%, rgba(56, 189, 248, 0.13), transparent 42%),
+    radial-gradient(circle at 12% 4%, rgba(37, 99, 235, 0.11), transparent 38%);
+}
+
+/* Tactile glass card utility (Concept C Home + Floating Dock) */
+.tzv-glass-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 8px 24px rgba(15, 35, 75, 0.055),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+html.dark .tzv-glass-card {
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.34),
+    0 1px 0 rgba(255, 255, 255, 0.07) inset;
+}
+
+@keyframes tzvSlideInRight {
+  from {
+    opacity: 0.75;
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.drawer-slide-in-right {
+  animation: tzvSlideInRight 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 /* Prevent English words (Safari, Chrome, CARGO, IDs) from breaking RTL alignment */
@@ -148,6 +205,7 @@
   .animate-in.fade-in,
   .animate-in.fade-in.zoom-in-95,
   .animate-in.slide-in-from-left,
+  .drawer-slide-in-right,
   .exit-toast-in {
     animation: none !important;
   }
