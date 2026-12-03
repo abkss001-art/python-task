@@ -353,19 +353,27 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </div>
 
-        {/* LEFT (RTL End): Initials circle only on < sm; initials + full name on sm+ */}
+        {/* LEFT (RTL End): Full name on HOME (even on phones) & sm+; initials-only on < sm ONLY inside a system */}
         <div className="flex items-center shrink-0 sm:justify-self-end">
           <button
             type="button"
             onClick={onOpenProfileModal}
             title={`פרופיל משתמש: ${currentUserName}`}
             aria-label={`פרופיל משתמש: ${currentUserName}`}
-            className="inline-flex items-center justify-center sm:gap-2 p-0.5 sm:pl-3 sm:pr-1 sm:py-1 rounded-full bg-slate-100/90 hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer sm:max-w-[200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className={`inline-flex items-center justify-center rounded-full bg-slate-100/90 hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              isInSystem
+                ? 'p-0.5 sm:gap-2 sm:pl-3 sm:pr-1 sm:py-1 sm:max-w-[200px]'
+                : 'gap-1.5 sm:gap-2 pl-2.5 sm:pl-3 pr-1 py-1 max-w-[175px] sm:max-w-[220px]'
+            }`}
           >
             <span className="w-7 h-7 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[11px] font-black flex items-center justify-center shrink-0">
               {userInitials}
             </span>
-            <span className="hidden sm:inline text-xs font-bold text-slate-800 dark:text-slate-100 truncate rtl-safe">
+            <span
+              className={`${
+                isInSystem ? 'hidden sm:inline' : 'inline'
+              } text-xs font-bold text-slate-800 dark:text-slate-100 truncate rtl-safe`}
+            >
               {currentUserName}
             </span>
           </button>

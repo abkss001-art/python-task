@@ -102,6 +102,13 @@ import {
 import { computeUserAuthSignature } from './utils/securityUtils';
 import { envStorageKey } from './utils/appEnv';
 import {
+  loadRecentSystemsMap,
+  RecentSystemsMap,
+  recordRecentSystem,
+  renameRecentSystem,
+  sortSystemsByRecency
+} from './utils/recentSystems';
+import {
   useExitPromptNotice,
   useMobileBackHandler,
   useModalUx
@@ -115,6 +122,13 @@ const SIDEBAR_OPEN_STORAGE_KEY = envStorageKey('tzavman_sidebar_open_v1');
 export function App() {
   const [systems, setSystems] = useState<string[]>([]);
   const [archivedSystems, setArchivedSystems] = useState<string[]>([]);
+  const [recentSystemsMap, setRecentSystemsMap] = useState<RecentSystemsMap>(() =>
+    loadRecentSystemsMap()
+  );
+  const touchRecentSystem = useCallback((sys?: string) => {
+    if (!sys || sys === 'HOME' || sys === 'ALL') return;
+    setRecentSystemsMap((prev) => recordRecentSystem(prev, sys));
+  }, []);
   const [activeSystem, setActiveSystem] = useState<string>(() => {
     try {
       // Persist active system per tab/session (keeps reload seamless while fresh mobile app launches start cleanly on Home)
@@ -1021,6 +1035,8 @@ export function App() {
     setActiveSystem(sys);
     if (sys === 'HOME' || sys === 'ALL') {
       setIsChatDrawerOpen(false);
+    } else if (sys) {
+      touchRecentSystem(sys);
     }
     setSearchQuery('');
     setPlatformFilter('ALL');
@@ -1033,7 +1049,7 @@ export function App() {
         sessionStorage.setItem(LAST_ACTIVE_SYSTEM_KEY, 'HOME');
       }
     } catch {}
-  }, []);
+  }, [touchRecentSystem]);
 
   const handleAddSystem = (newSys: string) => {
     if (!isAdmin) return;
@@ -1073,6 +1089,7 @@ export function App() {
 
     const nextSystems = systems.map((s) => (s === oldName ? cleanNewName : s));
     setSystems(nextSystems);
+    setRecentSystemsMap((prev) => renameRecentSystem(prev, oldName, cleanNewName));
 
     const nextIssues = issues.map((i) =>
       i.system === oldName
@@ -1249,9 +1266,11 @@ export function App() {
   }, [authUser, currentMember, systems]);
 
   const visibleSystems = useMemo(() => {
-    if (!userAllowedSystems) return systems;
-    return systems.filter((s) => userAllowedSystems.includes(s));
-  }, [systems, userAllowedSystems]);
+    const allowed = !userAllowedSystems
+      ? systems
+      : systems.filter((s) => userAllowedSystems.includes(s));
+    return sortSystemsByRecency(allowed, recentSystemsMap);
+  }, [systems, userAllowedSystems, recentSystemsMap]);
 
   useEffect(() => {
     allowedSystemsRef.current = userAllowedSystems;
@@ -1276,12 +1295,14 @@ export function App() {
       if (!sys || sys === 'HOME' || sys === 'ALL') return;
       if (targetSys && targetSys !== activeSystem) {
         handleSelectSystem(targetSys);
+      } else {
+        touchRecentSystem(sys);
       }
       setChatInitialLastReadAt(chatReadTimestamps[sys] || 0);
       setChatReadTimestamps(saveLastChatReadTime(sys, Date.now()));
       setIsChatDrawerOpen(true);
     },
-    [activeSystem, chatReadTimestamps, handleSelectSystem]
+    [activeSystem, chatReadTimestamps, handleSelectSystem, touchRecentSystem]
   );
 
   const handleDiscussIssueInChat = useCallback(
@@ -1461,6 +1482,7 @@ export function App() {
     initialComment?: string;
   }) => {
     if (!canCreateOrEdit) return;
+    if (formData.system) touchRecentSystem(formData.system);
 
     const isEditingExisting =
       editingIssue && editingIssue.id !== '__NEW_FROM_PASTE__';
@@ -1635,6 +1657,7 @@ export function App() {
 
   const handleStatusChange = (issueId: string, newStatus: StdStatus) => {
     const target = issues.find((i) => i.id === issueId);
+    if (target?.system) touchRecentSystem(target.system);
     const auditEntry: StdAuditEntry = {
       id: `aud-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
       actor: formattedUserDisplay,
@@ -1662,6 +1685,7 @@ export function App() {
 
   const handleAddComment = (issueId: string, text: string, screenshot?: string) => {
     const target = issues.find((i) => i.id === issueId);
+    if (target?.system) touchRecentSystem(target.system);
     const newComment: StdComment = {
       id: `c-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
       author: formattedUserDisplay,
