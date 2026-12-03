@@ -10,6 +10,8 @@ secret.txt
 *secret*
 *credential*
 serviceAccount*.json
+!.githooks/
+!.githooks/**
 
 # Playwright / Browser auth & session dumps
 auth.json

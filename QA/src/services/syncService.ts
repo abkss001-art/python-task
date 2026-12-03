@@ -2885,6 +2885,23 @@ class RealtimeSyncService {
   }
 
   public async verifyDeveloperVaultPasswordLive(rawInput: string): Promise<boolean> {
+    if (!this.devVaultCredential && this.activeFirebaseConfig && this.firebaseUser) {
+      try {
+        if (this.activeFirebaseConfig.mode === 'firestore' && this.firestore) {
+          const snap = await getDoc(doc(this.firestore, 'std_workspaces', 'private_config'));
+          if (snap.exists()) {
+            this.applyPrivateConfigSnapshot(snap.data() as any);
+          }
+        } else if (this.rtdb) {
+          const snap = await get(ref(this.rtdb, 'std_private_config'));
+          if (snap.exists()) {
+            this.applyPrivateConfigSnapshot(snap.val());
+          }
+        }
+      } catch {
+        // fail closed if cloud config cannot be loaded
+      }
+    }
     return verifyDeveloperVaultPassword(rawInput, this.devVaultCredential);
   }
 

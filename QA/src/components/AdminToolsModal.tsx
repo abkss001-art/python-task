@@ -130,6 +130,8 @@ export const AdminToolsModal: React.FC<AdminToolsModalProps> = ({
         setLockedUntil(0);
         onUnlockDevVault();
         setView('dev');
+      } else if (!syncService.getDeveloperVaultCredential()) {
+        setAuthError('לא נטענה סיסמת כספת מהענן — ודא חיבור לרשת ונסה שוב.');
       } else {
         const nextFailed = failedAttempts + 1;
         setFailedAttempts(nextFailed);

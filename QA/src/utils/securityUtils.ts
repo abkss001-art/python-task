@@ -3,11 +3,7 @@ import type { TeamRole } from '../types/std';
 const ENVELOPE_PREFIX = 'tzv_enc_v1:';
 const ENVELOPE_KEY = 'TzavMan_Nahshon_QA_Shield_2026';
 
-// PBKDF2-SHA256 (100,000 iterations) digest of the default Developer Vault password — plaintext is never stored in source
-const DEV_VAULT_SALT = 'tzavman_dev_vault_v1::nahshon_2026';
 const DEV_VAULT_ITERATIONS = 100_000;
-const DEV_VAULT_EXPECTED_HASH =
-  '4f2ae7321c407e8329ce04ca89c33861a1b927f6066c26c71df7678499992d34';
 
 export interface DeveloperVaultCredential {
   salt: string;
@@ -86,7 +82,7 @@ export async function hashDeveloperVaultPassword(
 
 /**
  * אימות סיסמת "סביבת מפתח" באמצעות PBKDF2-SHA256 (100,000 איטרציות) והשוואה בזמן קבוע.
- * תומך בסיסמה מותאמת שנשמרה בענן (customCredential) עם גיבוי לסיסמת ברירת המחדל אם טרם שונתה.
+ * עובד אך ורק מול הסיסמה המותאמת השמורה בענן (std_private_config) — ללא סיסמת ברירת מחדל בקוד (fail-closed).
  */
 export async function verifyDeveloperVaultPassword(
   rawInput: string,
@@ -94,12 +90,11 @@ export async function verifyDeveloperVaultPassword(
 ): Promise<boolean> {
   const cleaned = rawInput.trim();
   if (!cleaned) return false;
-  const activeSalt =
-    customCredential?.salt && customCredential?.hash ? customCredential.salt : DEV_VAULT_SALT;
-  const expectedHash =
-    customCredential?.salt && customCredential?.hash
-      ? customCredential.hash.toLowerCase()
-      : DEV_VAULT_EXPECTED_HASH;
+  const activeSalt = customCredential?.salt?.trim() || '';
+  const expectedHash = customCredential?.hash?.trim().toLowerCase() || '';
+  if (!activeSalt || !/^[0-9a-f]{64}$/.test(expectedHash)) {
+    return false;
+  }
   const hex = await deriveVaultPbkdf2Hex(cleaned, activeSalt);
   if (!hex) return false;
   return constantTimeHexEqual(hex, expectedHash);

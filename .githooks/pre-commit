@@ -1,0 +1,4 @@
+#!/bin/sh
+# Automatic pre-commit secret guard for this repository (configured via: git config core.hooksPath .githooks)
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+exec node "$SCRIPT_DIR/pre-commit-secret-guard.mjs"
