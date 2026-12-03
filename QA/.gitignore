@@ -2,5 +2,9 @@ node_modules/
 dist/
 .firebase/
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+serviceAccount*.json
 *.tsbuildinfo

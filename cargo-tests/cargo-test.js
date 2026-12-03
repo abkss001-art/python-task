@@ -53,7 +53,7 @@ export default function () {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
       'Accept': 'application/json, text/javascript, */*; q=0.01',
       'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      'Cookie': 'REDACTED_CARGO_COOKIE'
+      'Cookie': __ENV.CARGO_COOKIE || ''
     },
     timeout: '15s',
   };

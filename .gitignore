@@ -1,1 +1,25 @@
+# Secrets & environment files
 secret.txt
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*credential*
+serviceAccount*.json
+
+# Playwright / Browser auth & session dumps
+auth.json
+auth_*.json
+*storage_state*.json
+captured_apis.json
+detailed_apis.json
+playwright_result.json
+
+# Local runtime & build artifacts
+__pycache__/
+*.pyc
+.firebase/

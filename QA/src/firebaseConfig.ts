@@ -9,7 +9,7 @@ import { IS_STAGING, envStorageKey } from './utils/appEnv';
  */
 export const HARDCODED_FIREBASE_CONFIG: Partial<FirebaseConfigData> = IS_STAGING
   ? {
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'REDACTED_FIREBASE_STAGING_API_KEY',
+      apiKey: (import.meta.env?.VITE_FIREBASE_API_KEY || '').trim(),
       authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'tzavman-qa-staging.firebaseapp.com',
       databaseURL:
         import.meta.env.VITE_FIREBASE_DATABASE_URL ||
@@ -27,7 +27,7 @@ export const HARDCODED_FIREBASE_CONFIG: Partial<FirebaseConfigData> = IS_STAGING
         : {})
     }
   : {
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'REDACTED_FIREBASE_PROD_API_KEY',
+      apiKey: (import.meta.env?.VITE_FIREBASE_API_KEY || '').trim(),
       authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'tzavman-qa.firebaseapp.com',
       databaseURL:
         import.meta.env.VITE_FIREBASE_DATABASE_URL ||

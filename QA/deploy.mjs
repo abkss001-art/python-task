@@ -34,6 +34,14 @@ const bundleText = jsFiles
 const hasStagingDb = bundleText.includes('tzavman-qa-staging-default-rtdb');
 const hasProdDb = bundleText.includes('tzavman-qa-default-rtdb');
 const hasStagingBannerText = bundleText.includes('Pre-Prod');
+const hasFirebaseApiKey = /AIza[0-9A-Za-z_-]{35}/.test(bundleText);
+
+if (!hasFirebaseApiKey) {
+  console.error(
+    `SAFETY BLOCK: dist/ is missing VITE_FIREBASE_API_KEY! Ensure QA/.env.${isStaging ? 'staging' : 'production'}.local is present before building.`
+  );
+  process.exit(1);
+}
 
 if (isStaging) {
   if (!hasStagingDb || hasProdDb || !hasStagingBannerText) {

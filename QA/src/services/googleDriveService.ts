@@ -8,9 +8,7 @@ const GDRIVE_SECRET_STORAGE_KEY = envStorageKey('std_qa_gdrive_api_secret');
 const SCRIPT_FOLDER_NAME = IS_STAGING
   ? 'צב מן (Pre-Prod) - צילומי מסך וגיבויים'
   : 'צב מן - צילומי מסך וגיבויים';
-const SCRIPT_FIREBASE_API_KEY = IS_STAGING
-  ? 'REDACTED_FIREBASE_STAGING_API_KEY'
-  : 'REDACTED_FIREBASE_PROD_API_KEY';
+const SCRIPT_FIREBASE_API_KEY = (import.meta.env?.VITE_FIREBASE_API_KEY || '').trim();
 const SCRIPT_FIREBASE_DB_URL = IS_STAGING
   ? 'https://tzavman-qa-staging-default-rtdb.europe-west1.firebasedatabase.app'
   : 'https://tzavman-qa-default-rtdb.europe-west1.firebasedatabase.app';
