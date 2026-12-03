@@ -171,7 +171,7 @@ export function buildWhatsAppInviteMessage(input: {
     input.appUrl ||
     (typeof window !== 'undefined'
       ? `${window.location.origin}${window.location.pathname}`
-      : 'https://abkss001-art.github.io/python-task/');
+      : 'https://tzavman-qa.web.app/');
   const shortUser = input.email.endsWith(`@${DEFAULT_SHORT_LOGIN_DOMAIN}`)
     ? input.email.slice(0, -(`@${DEFAULT_SHORT_LOGIN_DOMAIN}`).length)
     : null;

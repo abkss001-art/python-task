@@ -3,8 +3,10 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 
+const GIT_REPO_URL = 'https://github.com/shimon-abksis/python-task.git';
+const PROD_HOSTING_URL = 'https://tzavman-qa.web.app/';
 const STAGING_HOSTING_URL = 'https://tzavman-qa-staging.web.app/';
-const PROD_GH_PAGES_URL = 'https://abkss001-art.github.io/python-task/';
+const PROD_GH_PAGES_URL = 'https://shimon-abksis.github.io/python-task/';
 
 const envArg = process.argv.find((a) => a.startsWith('--env='));
 const targetEnv = envArg ? envArg.slice('--env='.length).trim().toLowerCase() : '';
@@ -134,65 +136,77 @@ try {
   // ignore
 }
 
-// 4. For Staging (Pre-Prod), deploy primary app to dedicated free Firebase Hosting origin
-//    (https://tzavman-qa-staging.web.app/) so Android & iOS install Prod and Pre-Prod as two separate apps!
-if (isStaging) {
-  console.log(`Deploying Pre-Prod (Staging) v${pkgVersion} (${gitSha}) to Firebase Hosting (${STAGING_HOSTING_URL})...`);
-  const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-  execSync(`${npxBin} -y firebase-tools@latest deploy --only hosting --project staging`, {
-    cwd: process.cwd(),
-    stdio: 'inherit'
-  });
+// 4. Deploy primary app to its dedicated short free Firebase Hosting site:
+//    - Prod    -> https://tzavman-qa.web.app/         (--only hosting:tzavman-qa --project prod)
+//    - Staging -> https://tzavman-qa-staging.web.app/ (--only hosting:tzavman-qa-staging --project staging)
+const hostingSite = isStaging ? 'tzavman-qa-staging' : 'tzavman-qa';
+const hostingProject = isStaging ? 'staging' : 'prod';
+const hostingUrl = isStaging ? STAGING_HOSTING_URL : PROD_HOSTING_URL;
+console.log(
+  `Deploying ${isStaging ? 'Pre-Prod (Staging)' : 'Production (Prod)'} v${pkgVersion} (${gitSha}) to Firebase Hosting (${hostingUrl})...`
+);
+const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+execSync(`${npxBin} -y firebase-tools@latest deploy --only hosting:${hostingSite} --project ${hostingProject}`, {
+  cwd: process.cwd(),
+  stdio: 'inherit'
+});
+
+function buildRedirectHtml({ title, heading, description, buttonText, targetUrl, accentColor, bgColor, cardBg, textColor }) {
+  return `<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="refresh" content="0;url=${targetUrl}" />
+    <title>${title}</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; background: ${bgColor}; color: ${textColor}; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; text-align: center; }
+      .card { max-width: 420px; background: ${cardBg}; border: 1px solid ${accentColor}; border-radius: 20px; padding: 28px 24px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+      h1 { margin: 0 0 10px; font-size: 20px; color: #fff; }
+      p { margin: 0 0 20px; font-size: 14px; color: ${textColor}; line-height: 1.6; }
+      a { display: inline-block; background: ${accentColor}; color: #fff; text-decoration: none; font-weight: 800; padding: 12px 22px; border-radius: 12px; }
+    </style>
+    <script>
+      window.location.replace(${JSON.stringify(targetUrl)} + window.location.search + window.location.hash);
+    </script>
+  </head>
+  <body>
+    <div class="card">
+      <h1>${heading}</h1>
+      <p>${description}</p>
+      <a href="${targetUrl}">${buttonText}</a>
+    </div>
+  </body>
+</html>
+`;
 }
 
-// 5. Sync GitHub Pages (gh-pages):
-//    - Staging: places a lightweight redirect at /python-task/staging/ -> https://tzavman-qa-staging.web.app/
-//      so old bookmarks and current Prod shortcuts open the independent Pre-Prod origin cleanly.
-//    - Prod: deploys Production root files while STRICTLY preserving .git and staging/.
+// 5. Sync GitHub Pages (gh-pages) redirects so legacy/GitHub Pages visits forward seamlessly
+//    to the short permanent Firebase Hosting URLs (with ZERO manifest collision).
 const tempDir = path.join(os.tmpdir(), `gh-pages-${targetEnv}-${Date.now()}`);
 console.log(`Cloning gh-pages to ${tempDir} (target: ${targetEnv.toUpperCase()})`);
-execSync(
-  `git clone --branch gh-pages --depth 1 https://github.com/abkss001-art/python-task.git "${tempDir}"`,
-  { stdio: 'inherit' }
-);
+execSync(`git clone --branch gh-pages --depth 1 ${GIT_REPO_URL} "${tempDir}"`, { stdio: 'inherit' });
 
 if (isStaging) {
-  // Replace ONLY tempDir/staging/ with a clean redirect (NO manifest/SW on legacy nested path!) — Production root files stay 100% untouched!
+  // Replace ONLY tempDir/staging/ — Production root files stay 100% untouched!
   const stagingDir = path.join(tempDir, 'staging');
   if (fs.existsSync(stagingDir)) {
     fs.rmSync(stagingDir, { recursive: true, force: true });
   }
   fs.mkdirSync(stagingDir, { recursive: true });
-  const redirectHtml = `<!doctype html>
-<html lang="he" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="refresh" content="0;url=${STAGING_HOSTING_URL}" />
-    <title>מעבר לסביבת Pre-Prod | צב מן בדיקות</title>
-    <style>
-      body { font-family: system-ui, -apple-system, sans-serif; background: #1c1917; color: #fef3c7; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; text-align: center; }
-      .card { max-width: 420px; background: #292524; border: 1px solid #d97706; border-radius: 20px; padding: 28px 24px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
-      h1 { margin: 0 0 10px; font-size: 20px; color: #fbbf24; }
-      p { margin: 0 0 20px; font-size: 14px; color: #e7e5e4; line-height: 1.6; }
-      a { display: inline-block; background: #d97706; color: #fff; text-decoration: none; font-weight: 800; padding: 12px 22px; border-radius: 12px; }
-    </style>
-    <script>
-      window.location.replace(${JSON.stringify(STAGING_HOSTING_URL)} + window.location.search + window.location.hash);
-    </script>
-  </head>
-  <body>
-    <div class="card">
-      <h1>🧪 צב מן בדיקות (Pre-Prod) עבר לכתובת עצמאית</h1>
-      <p>כדי שתוכל להתקין גם את Prod וגם את Pre-Prod כשתי אפליקציות נפרדות בטלפון, סביבת הבדיקות זמינה כעת בכתובת הייעודית:</p>
-      <a href="${STAGING_HOSTING_URL}">פתח את צב מן בדיקות</a>
-    </div>
-  </body>
-</html>
-`;
+  const redirectHtml = buildRedirectHtml({
+    title: 'מעבר לסביבת Pre-Prod | צב מן בדיקות',
+    heading: '🧪 צב מן בדיקות (Pre-Prod) עבר לכתובת קצרה ועצמאית',
+    description: 'סביבת הבדיקות זמינה כעת בכתובת הייעודית:',
+    buttonText: 'פתח את צב מן בדיקות',
+    targetUrl: STAGING_HOSTING_URL,
+    accentColor: '#d97706',
+    bgColor: '#1c1917',
+    cardBg: '#292524',
+    textColor: '#fef3c7'
+  });
   fs.writeFileSync(path.join(stagingDir, 'index.html'), redirectHtml, 'utf8');
   fs.writeFileSync(path.join(stagingDir, '404.html'), redirectHtml, 'utf8');
-  // Keep root .nojekyll intact
   if (!fs.existsSync(path.join(tempDir, '.nojekyll'))) {
     fs.writeFileSync(path.join(tempDir, '.nojekyll'), '');
   }
@@ -203,22 +217,35 @@ if (isStaging) {
     if (file === '.git' || file === 'staging') continue;
     fs.rmSync(path.join(tempDir, file), { recursive: true, force: true });
   }
-  fs.cpSync(distDir, tempDir, { recursive: true });
+  const prodRedirectHtml = buildRedirectHtml({
+    title: 'מעבר לצב מן | צוות בדיקות מדור נחשון',
+    heading: 'צב מן עבר לכתובת קצרה וקבועה',
+    description: 'האפליקציה זמינה כעת בכתובת הקצרה החדשה (tzavman-qa.web.app):',
+    buttonText: 'פתח את צב מן',
+    targetUrl: PROD_HOSTING_URL,
+    accentColor: '#4f46e5',
+    bgColor: '#0f172a',
+    cardBg: '#1e293b',
+    textColor: '#e2e8f0'
+  });
+  fs.writeFileSync(path.join(tempDir, 'index.html'), prodRedirectHtml, 'utf8');
+  fs.writeFileSync(path.join(tempDir, '404.html'), prodRedirectHtml, 'utf8');
+  fs.writeFileSync(path.join(tempDir, '.nojekyll'), '');
 }
 
 // 6. Commit and push to gh-pages
 execSync('git add -A', { cwd: tempDir, stdio: 'inherit' });
 const commitMsg = isStaging
   ? `deploy(staging): Pre-Prod v${pkgVersion} (${gitSha}) -> ${STAGING_HOSTING_URL}`
-  : `deploy(prod): Production release v${pkgVersion} (${gitSha})`;
+  : `deploy(prod): Production v${pkgVersion} (${gitSha}) -> ${PROD_HOSTING_URL}`;
 
 try {
   execSync(`git commit -m "${commitMsg}"`, { cwd: tempDir, stdio: 'inherit' });
   execSync('git push origin gh-pages', { cwd: tempDir, stdio: 'inherit' });
   console.log(
     isStaging
-      ? `Successfully deployed Pre-Prod (Staging) to ${STAGING_HOSTING_URL} (and updated redirect at https://abkss001-art.github.io/python-task/staging/)`
-      : `Successfully deployed Production (Prod) to ${PROD_GH_PAGES_URL}`
+      ? `Successfully deployed Pre-Prod (Staging) to ${STAGING_HOSTING_URL} (redirect at ${PROD_GH_PAGES_URL}staging/)`
+      : `Successfully deployed Production (Prod) to ${PROD_HOSTING_URL} (redirect at ${PROD_GH_PAGES_URL})`
   );
 } catch (e) {
   console.log('No changes or commit/push note:', e.message);

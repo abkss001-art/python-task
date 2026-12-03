@@ -24,10 +24,9 @@ export function envStorageKey(baseKey: string): string {
 export const APP_ICON_SVG = IS_STAGING ? './icon-staging.svg' : './icon.svg';
 export const APP_ICON_192 = IS_STAGING ? 'icon-staging-192.png' : 'icon-192.png';
 
-export const PROD_APP_URL = 'https://abkss001-art.github.io/python-task/';
 /**
- * Dedicated free Firebase Hosting origin (tzavman-qa-staging.web.app) so Android Chrome
- * and iOS Safari can install BOTH Prod and Pre-Prod as completely separate phone apps
- * with zero PWA scope collision.
+ * Dedicated short free Firebase Hosting origins for both Prod and Pre-Prod so links stay
+ * short, permanent (decoupled from GitHub username), and install cleanly side-by-side on phones.
  */
+export const PROD_APP_URL = 'https://tzavman-qa.web.app/';
 export const STAGING_APP_URL = 'https://tzavman-qa-staging.web.app/';
