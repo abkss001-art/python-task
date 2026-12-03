@@ -86,7 +86,7 @@ export const SystemSelectorHome: React.FC<SystemSelectorHomeProps> = ({
               <span>{userTeamTitle}</span>
             </div>
             <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white">
-              שלום, {currentUserName}
+              שלום {currentUserName}
             </h1>
             <p className="text-xs sm:text-sm text-sky-100/90 max-w-xl leading-relaxed">
               בחר מערכת להמשך בקרת האיכות, מעקב סטטוסים ודיווח תקלות בזמן אמת.

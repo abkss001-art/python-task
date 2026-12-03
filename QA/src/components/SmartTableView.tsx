@@ -290,7 +290,7 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
             onClick={scrollToRightEdge}
             className="shrink-0 px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 transition-colors cursor-pointer"
           >
-            מזהה תסריט
+            מזהה
           </button>
           <button
             type="button"
@@ -311,7 +311,7 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
             onClick={scrollToLeftEdge}
             className="shrink-0 px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
           >
-            פעולות ועריכה
+            פעולות
           </button>
         </div>
       </div>
@@ -322,67 +322,91 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
       >
         <table className="w-full text-right border-collapse">
           <thead>
-            <tr className="bg-slate-50/95 dark:bg-[#172033]/90 text-slate-600 dark:text-slate-300 text-xs font-extrabold border-b border-slate-200/90 dark:border-slate-800">
-              {showSystemColumn && <th className="py-3 px-3.5 whitespace-nowrap">מערכת</th>}
-              <th className="py-3 px-3.5 whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => handleSort('testCaseId')}
-                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                >
-                  <span>מזהה</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
-                </button>
+            <tr className="bg-slate-50/95 dark:bg-[#172033]/90 text-slate-600 dark:text-slate-300 text-[11px] font-extrabold border-b border-slate-200/90 dark:border-slate-800">
+              {showSystemColumn && <th className="py-2 px-2.5 whitespace-nowrap">מערכת</th>}
+              {/* 1. Compact ID + Platform + Severity column with all 3 sort triggers preserved */}
+              <th className="py-2 px-2.5 whitespace-nowrap w-[104px]">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('testCaseId')}
+                    className={`inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer ${
+                      sortKey === 'testCaseId' ? 'text-blue-600 dark:text-blue-400' : ''
+                    }`}
+                    title="מיין לפי מזהה תסריט"
+                  >
+                    <span>מזהה</span>
+                    <ArrowUpDown className="w-3 h-3 opacity-65" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSort('severity')}
+                    className={`px-1 py-0.5 rounded text-[10px] hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer ${
+                      sortKey === 'severity'
+                        ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                    title="מיין לפי חומרה"
+                  >
+                    חומרה
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSort('platform')}
+                    className={`px-1 py-0.5 rounded text-[10px] hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer ${
+                      sortKey === 'platform'
+                        ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                    title="מיין לפי פלטפורמה"
+                  >
+                    פלט׳
+                  </button>
+                </div>
               </th>
-              <th className="py-3 px-3.5 whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => handleSort('platform')}
-                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                >
-                  <span>פלטפורמה</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
-                </button>
+              {/* 2. Main Issue Subject + Short Desc + Inline Meta & Screenshots (with UpdatedAt sort) */}
+              <th className="py-2 px-2.5 min-w-[210px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span>נושא התקלה</span>
+                  <button
+                    type="button"
+                    onClick={() => handleSort('updatedAt')}
+                    className={`inline-flex items-center gap-1 text-[10px] font-bold hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer ${
+                      sortKey === 'updatedAt'
+                        ? 'text-blue-600 dark:text-blue-400'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                    title="מיין לפי תאריך עדכון אחרון"
+                  >
+                    <span>עדכון</span>
+                    <ArrowUpDown className="w-3 h-3 opacity-65" aria-hidden="true" />
+                  </button>
+                </div>
               </th>
-              <th className="py-3 px-3.5 whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => handleSort('severity')}
-                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                >
-                  <span>חומרה</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
-                </button>
-              </th>
-              <th className="py-3 px-4 min-w-[260px]">נושא התקלה ומהות השגיאה</th>
-              <th className="py-3 px-3.5 whitespace-nowrap">צילומי מסך</th>
-              <th className="py-3 px-3.5 whitespace-nowrap">
+              {/* 3. Status */}
+              <th className="py-2 px-2.5 whitespace-nowrap w-[124px]">
                 <button
                   type="button"
                   onClick={() => handleSort('status')}
-                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                  className={`inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer ${
+                    sortKey === 'status' ? 'text-blue-600 dark:text-blue-400' : ''
+                  }`}
                 >
                   <span>סטטוס</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+                  <ArrowUpDown className="w-3 h-3 opacity-65" aria-hidden="true" />
                 </button>
               </th>
-              <th className="py-3 px-3.5 whitespace-nowrap">הערות והיסטוריה</th>
-              <th className="py-3 px-3.5 whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => handleSort('updatedAt')}
-                  className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                >
-                  <span>עדכון אחרון</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
-                </button>
+              {/* 4. Comments */}
+              <th className="py-2 px-2.5 whitespace-nowrap w-[132px]" title="הערות והיסטוריה">
+                הערות
               </th>
+              {/* 5. Actions */}
               {(canEdit || canDelete || Boolean(onDiscussInChat)) && (
-                <th className="py-3 px-3.5 text-center whitespace-nowrap">פעולות</th>
+                <th className="py-2 px-2 text-center whitespace-nowrap w-[84px]">פעולות</th>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200/75 dark:divide-slate-800/90 text-sm">
+          <tbody className="divide-y divide-slate-200/75 dark:divide-slate-800/90 text-xs">
             {sortedIssues.map((issue) => {
               const statusStyle = STATUS_CONFIG[issue.status] || STATUS_CONFIG['פתוח'];
               const sev = issue.severity || 'בינונית';
@@ -400,6 +424,10 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                 lastComment &&
                 !lastComment.author.startsWith(currentUserName);
 
+              const validInlineShots = (issue.screenshots || [])
+                .map((raw, idx) => ({ raw, safe: sanitizeImageUrl(raw), idx }))
+                .filter((item): item is { raw: string; safe: string; idx: number } => Boolean(item.safe));
+
               return (
                 <React.Fragment key={issue.id}>
                   <tr
@@ -411,139 +439,141 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                     }`}
                   >
                     {showSystemColumn && (
-                      <td className="py-3 px-3.5 align-top whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-500/30 font-bold text-xs bidi-isolate">
+                      <td className="py-2 px-2.5 align-top whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-500/30 font-bold text-[11px] bidi-isolate">
                           {issue.system}
                         </span>
                       </td>
                     )}
 
-                    {/* Test Case ID (Concept A crisp monospace pill) */}
-                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50/90 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-500/30 font-mono font-extrabold text-xs tabular-nums">
-                        #{issue.testCaseId}
-                      </span>
+                    {/* 1. Compact ID + Platform Icon (top) + Severity Tag (bottom) */}
+                    <td className="py-2 px-2.5 align-top whitespace-nowrap">
+                      <div className="flex flex-col items-start gap-1">
+                        <div className="inline-flex items-center gap-1">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-50/90 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-500/30 font-mono font-extrabold text-[11px] tabular-nums">
+                            #{issue.testCaseId}
+                          </span>
+                          <span
+                            className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700"
+                            title={`פלטפורמה: ${issue.platform}`}
+                            aria-label={`פלטפורמה: ${issue.platform}`}
+                          >
+                            <PlatformIcon platform={issue.platform} className="w-3 h-3" />
+                          </span>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md border text-[10px] font-extrabold ${sevStyle.bgBadge} ${sevStyle.textBadge} ${sevStyle.borderBadge}`}
+                        >
+                          {sev === 'קריטית' ? (
+                            <Flame className="w-2.5 h-2.5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                          ) : (
+                            <span className={`w-1.5 h-1.5 rounded-full ${sevStyle.dotColor}`} aria-hidden="true" />
+                          )}
+                          <span>{sev}</span>
+                        </span>
+                      </div>
                     </td>
 
-                    {/* Platform */}
-                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 text-xs font-semibold">
-                        <PlatformIcon platform={issue.platform} className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                        <span className="bidi-isolate">{issue.platform}</span>
-                      </span>
-                    </td>
-
-                    {/* Severity */}
-                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${sevStyle.bgBadge} ${sevStyle.textBadge} ${sevStyle.borderBadge}`}
-                      >
-                        {sev === 'קריטית' ? (
-                          <Flame className="w-3 h-3 text-rose-600 dark:text-rose-400" aria-hidden="true" />
-                        ) : (
-                          <span className={`w-1.5 h-1.5 rounded-full ${sevStyle.dotColor}`} aria-hidden="true" />
-                        )}
-                        <span>{sev}</span>
-                      </span>
-                    </td>
-
-                    {/* Subject & Description (Click to open full-text modal) */}
-                    <td className="py-3 px-4 align-top max-w-md">
+                    {/* 2. Issue Subject + 1-Line Desc (Click for Full Text) + Thin Meta + Inline Screenshots */}
+                    <td className="py-2 px-2.5 align-top max-w-[380px]">
                       <button
                         type="button"
                         onClick={() => {
                           setCopiedDetailText(false);
                           setViewingIssueId(issue.id);
                         }}
-                        className="group/text block w-full text-right rounded-lg -m-1.5 p-1.5 hover:bg-blue-50/70 dark:hover:bg-blue-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                        className="group/text block w-full text-right rounded-lg -mx-1 -mt-0.5 px-1 py-0.5 hover:bg-blue-50/70 dark:hover:bg-blue-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                         title="לחץ לצפייה במלל המלא"
                       >
-                        <div className="font-bold text-slate-900 dark:text-slate-100 group-hover/text:text-blue-700 dark:group-hover/text:text-blue-300 transition-colors rtl-safe leading-snug">
+                        <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover/text:text-blue-700 dark:group-hover/text:text-blue-300 transition-colors rtl-safe leading-snug line-clamp-1">
                           {issue.subject}
                         </div>
                         {issue.description && (
-                          <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2 rtl-safe leading-relaxed">
+                          <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-1 rtl-safe leading-snug">
                             {issue.description}
                           </div>
                         )}
+                      </button>
+
+                      {/* Thin Meta Line: Author + Updated Date + Inline Thumbnails ONLY when present */}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[10px] text-slate-400 dark:text-slate-500">
+                        <span className="rtl-safe truncate max-w-[140px]">{issue.createdBy}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums">{formatHebrewDateTime(issue.updatedAt)}</span>
                         {((issue.description || '').length > 75 ||
                           (issue.description || '').includes('\n') ||
                           (issue.subject || '').length > 55) && (
-                          <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 group-hover/text:underline">
-                            <FileText className="w-3 h-3 shrink-0" aria-hidden="true" />
-                            <span>לחץ לצפייה במלל המלא</span>
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCopiedDetailText(false);
+                              setViewingIssueId(issue.id);
+                            }}
+                            className="inline-flex items-center gap-0.5 font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                            title="לחץ לצפייה במלל המלא"
+                          >
+                            <FileText className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                            <span>מלל מלא</span>
+                          </button>
                         )}
-                      </button>
+                        {validInlineShots.length > 0 && (
+                          <div className="inline-flex items-center gap-1 mr-auto">
+                            {validInlineShots.slice(0, 2).map((shot) => (
+                              <button
+                                key={shot.idx}
+                                type="button"
+                                onClick={() =>
+                                  onOpenLightbox(
+                                    issue.screenshots,
+                                    shot.idx,
+                                    `תסריט #${issue.testCaseId} - ${issue.subject}`
+                                  )
+                                }
+                                className="relative group/thumb w-9 h-6 rounded bg-slate-900 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center cursor-zoom-in p-0.5 hover:border-blue-500 transition-colors"
+                                title="לחץ להגדלה במסך מלא + זום"
+                                aria-label={`הגדל צילום מסך ${shot.idx + 1}`}
+                              >
+                                <img
+                                  src={shot.safe}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="max-w-full max-h-full object-contain"
+                                />
+                                <span className="absolute inset-0 bg-slate-900/45 opacity-0 group-hover/thumb:opacity-100 flex items-center justify-center transition-opacity">
+                                  <Maximize2 className="w-2.5 h-2.5 text-white" aria-hidden="true" />
+                                </span>
+                              </button>
+                            ))}
+                            {validInlineShots.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenLightbox(
+                                    issue.screenshots,
+                                    2,
+                                    `תסריט #${issue.testCaseId} - ${issue.subject}`
+                                  )
+                                }
+                                className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer tabular-nums"
+                                title="פתח את שאר צילומי המסך"
+                              >
+                                +{validInlineShots.length - 2}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </td>
 
-                    {/* Screenshots Preview */}
-                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
-                      {issue.screenshots && issue.screenshots.length > 0 ? (
-                        <div className="flex items-center gap-1.5">
-                          {issue.screenshots.slice(0, 2).map((rawSrc, idx) => {
-                            const src = sanitizeImageUrl(rawSrc);
-                            if (!src) return null;
-                            return (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() =>
-                                onOpenLightbox(
-                                  issue.screenshots,
-                                  idx,
-                                  `תסריט #${issue.testCaseId} - ${issue.subject}`
-                                )
-                              }
-                              className="relative group/thumb w-14 h-10 rounded-md bg-slate-900 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center cursor-zoom-in p-0.5 hover:border-blue-500 transition-colors"
-                              title="לחץ להגדלה במסך מלא + זום"
-                              aria-label={`הגדל צילום מסך ${idx + 1}`}
-                            >
-                              <img
-                                src={src}
-                                alt=""
-                                loading="lazy"
-                                decoding="async"
-                                className="max-w-full max-h-full object-contain"
-                              />
-                              <span className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/thumb:opacity-100 flex items-center justify-center transition-opacity">
-                                <Maximize2 className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-                              </span>
-                            </button>
-                            );
-                          })}
-                          {issue.screenshots.length > 2 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onOpenLightbox(
-                                  issue.screenshots,
-                                  2,
-                                  `תסריט #${issue.testCaseId} - ${issue.subject}`
-                                )
-                              }
-                              className="px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer tabular-nums"
-                            >
-                              +{issue.screenshots.length - 2}
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
-                          <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>ללא</span>
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Status Dropdown (Concept A crisp pill) */}
-                    <td className="py-3 px-3.5 align-top whitespace-nowrap">
+                    {/* 3. Compact Status Dropdown */}
+                    <td className="py-2 px-2.5 align-top whitespace-nowrap">
                       <div className="relative inline-block">
                         <select
                           value={issue.status}
                           onChange={(e) => onStatusChange(issue.id, e.target.value as StdStatus)}
                           aria-label={`סטטוס לתסריט #${issue.testCaseId}`}
-                          className={`appearance-none pr-6 pl-3 py-1 rounded-md border text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${statusStyle.bgBadge} ${statusStyle.textBadge} ${statusStyle.borderBadge}`}
+                          className={`appearance-none pr-5 pl-2.5 py-1 rounded-md border text-[11px] font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${statusStyle.bgBadge} ${statusStyle.textBadge} ${statusStyle.borderBadge}`}
                         >
                           {STATUSES.map((st) => (
                             <option key={st} value={st} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold">
@@ -552,14 +582,14 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                           ))}
                         </select>
                         <span
-                          className={`w-2 h-2 rounded-full absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${statusStyle.dotColor}`}
+                          className={`w-1.5 h-1.5 rounded-full absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${statusStyle.dotColor}`}
                           aria-hidden="true"
                         />
                       </div>
                     </td>
 
-                    {/* Comments Thread Trigger + Unread Indicator */}
-                    <td className="py-3 px-3.5 align-top">
+                    {/* 4. Compact Comments Trigger + Unread Indicator + Last Comment Snippet */}
+                    <td className="py-2 px-2.5 align-top">
                       <button
                         type="button"
                         onClick={() => {
@@ -571,80 +601,71 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                             markIssueCommentsRead(issue.id, issue.comments.length);
                           }
                         }}
-                        className={`relative flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold transition-colors cursor-pointer tabular-nums ${
+                        className={`relative inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-bold transition-colors cursor-pointer tabular-nums ${
                           hasUnreadComments
                             ? 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 ring-2 ring-rose-500/20'
                             : issue.comments.length > 0
                             ? 'bg-blue-50/80 hover:bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30'
                             : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                         }`}
+                        title="פתח הערות והיסטוריית תקלה"
                       >
-                        <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{issue.comments.length} הערות</span>
+                        <MessageSquare className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>{issue.comments.length}</span>
                         {hasUnreadComments && (
-                          <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-extrabold animate-pulse">
+                          <span className="px-1 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-extrabold animate-pulse">
                             חדש
                           </span>
                         )}
                         {isExpanded ? (
-                          <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                          <ChevronUp className="w-3 h-3 shrink-0" aria-hidden="true" />
                         ) : (
-                          <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                          <ChevronDown className="w-3 h-3 shrink-0" aria-hidden="true" />
                         )}
                       </button>
                       {lastComment && !isExpanded && (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 max-w-[180px] truncate rtl-safe font-medium">
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 max-w-[130px] truncate rtl-safe">
                           <span className="font-semibold text-slate-700 dark:text-slate-200">{lastComment.author}:</span>{' '}
                           {lastComment.text}
                         </div>
                       )}
                     </td>
 
-                    {/* Updated At */}
-                    <td className="py-3 px-3.5 align-top whitespace-nowrap text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                      <div className="font-mono text-slate-700 dark:text-slate-300">
-                        {formatHebrewDateTime(issue.updatedAt)}
-                      </div>
-                      <div className="text-[11px] text-slate-400 dark:text-slate-500 rtl-safe">
-                        {issue.createdBy}
-                      </div>
-                    </td>
-
-                    {/* Actions (Chat Tag Link for All Roles, QA/Admin Edit, Admin Delete) */}
+                    {/* 5. Tight Compact Actions (Chat Tag Link, Edit, Delete) */}
                     {(canEdit || canDelete || Boolean(onDiscussInChat)) && (
-                      <td className="py-3 px-3.5 align-top whitespace-nowrap text-center">
-                        <div className="flex items-center justify-center gap-1">
+                      <td className="py-2 px-2 align-top whitespace-nowrap text-center">
+                        <div className="flex items-center justify-center gap-0.5">
                           {onDiscussInChat && (
                             <button
                               type="button"
                               onClick={() => onDiscussInChat(issue)}
-                              className="p-1.5 rounded-md text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/15 transition-colors cursor-pointer"
+                              className="p-1 rounded-md text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/15 transition-colors cursor-pointer"
                               title={`דון בתקלה בצ׳אט (מתייג #${issue.testCaseId})`}
                               aria-label={`דון בתקלה #${issue.testCaseId} בצ׳אט`}
                             >
-                              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                              <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           )}
                           {canEdit && (
                             <button
                               type="button"
                               onClick={() => onEditIssue(issue)}
-                              className="p-1.5 rounded-md text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              className="p-1 rounded-md text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                               title="ערוך תקלה"
                               aria-label={`ערוך תקלה #${issue.testCaseId}`}
                             >
-                              <Edit3 className="w-4 h-4" aria-hidden="true" />
+                              <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           )}
                           {canDelete && (
                             <button
                               type="button"
                               onClick={() => onDeleteIssue(issue.id)}
-                              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              className="p-1 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                               title="מחק תקלה (מנהל בלבד)"
                               aria-label={`מחק תקלה #${issue.testCaseId}`}
                             >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -655,7 +676,7 @@ export const SmartTableView: React.FC<SmartTableViewProps> = ({
                   {/* Expandable Comments + Screenshot + Audit History Drawer */}
                   {isExpanded && (
                     <tr className="bg-slate-50/90 dark:bg-slate-950/70">
-                      <td colSpan={showSystemColumn ? 10 : 9} className="p-4 border-t border-slate-200 dark:border-slate-800">
+                      <td colSpan={showSystemColumn ? 6 : 5} className="p-3.5 border-t border-slate-200 dark:border-slate-800">
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                           {/* Right 8 cols: Full description + Comments + Add Comment with Screenshot */}
                           <div className="lg:col-span-8 space-y-3">

@@ -304,15 +304,6 @@ export function App() {
     });
   }, []);
 
-  const handleCloseDesktopSidebar = useCallback(() => {
-    setIsDesktopSidebarOpen(false);
-    try {
-      localStorage.setItem(SIDEBAR_OPEN_STORAGE_KEY, '0');
-    } catch {
-      // ignore
-    }
-  }, []);
-
   const handleTriggerSidebarInstall = useCallback(async () => {
     if (deferredInstallPrompt) {
       try {
@@ -2316,26 +2307,15 @@ export function App() {
         <AppSidebar
           isDesktopOpen={isDesktopSidebarOpen}
           isMobileOpen={isMobileSidebarOpen}
-          onCloseDesktop={handleCloseDesktopSidebar}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
           systems={visibleSystems}
           archivedSystems={archivedSystems}
           activeSystem={activeSystem}
           issues={issues}
           unreadChatBySystem={unreadChatBySystem}
-          typingBySystem={typingBySystem}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
           onSelectSystem={handleSelectSystem}
           onAddSystem={handleAddSystem}
           onManageSystem={isAdmin ? (sys) => setSystemToManage(sys) : undefined}
-          canCreateOrEdit={canCreateOrEdit}
-          onOpenNewIssue={() => {
-            if (!canCreateOrEdit) return;
-            setEditingIssue(null);
-            setIsIssueModalOpen(true);
-          }}
-          onOpenSystemChat={(sys) => handleOpenSystemChat(sys)}
           onOpenMcpModal={() => setIsMcpModalOpen(true)}
           notificationsEnabled={notificationsEnabled}
           onInstallAndNotify={handleInstallAndNotify}

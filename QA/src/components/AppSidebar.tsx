@@ -7,23 +7,17 @@ import {
   Bot,
   Check,
   ChevronDown,
-  Columns3,
   Download,
   FolderPlus,
   Home,
   Layers,
-  LayoutGrid,
   LogOut,
-  MessageCircle,
   Moon,
-  PanelRightClose,
-  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   Sun,
-  Table2,
   Terminal,
   UserPlus,
   Users,
@@ -35,22 +29,15 @@ import { useModalUx } from '../utils/modalViewportAndBack';
 export interface AppSidebarProps {
   isDesktopOpen: boolean;
   isMobileOpen: boolean;
-  onCloseDesktop: () => void;
   onCloseMobile: () => void;
   systems: string[];
   archivedSystems: string[];
   activeSystem: string;
   issues: StdIssue[];
   unreadChatBySystem: Record<string, number>;
-  typingBySystem: Record<string, { author: string }[]>;
-  viewMode: 'cards' | 'table' | 'kanban';
-  onViewModeChange: (mode: 'cards' | 'table' | 'kanban') => void;
   onSelectSystem: (sys: string) => void;
   onAddSystem: (newSys: string) => void;
   onManageSystem?: (sys: string) => void;
-  canCreateOrEdit: boolean;
-  onOpenNewIssue: () => void;
-  onOpenSystemChat: (sys: string) => void;
   onOpenMcpModal?: () => void;
   notificationsEnabled: boolean;
   onInstallAndNotify: () => void;
@@ -77,22 +64,15 @@ export interface AppSidebarProps {
 export const AppSidebar: React.FC<AppSidebarProps> = ({
   isDesktopOpen,
   isMobileOpen,
-  onCloseDesktop,
   onCloseMobile,
   systems,
   archivedSystems,
   activeSystem,
   issues,
   unreadChatBySystem,
-  typingBySystem,
-  viewMode,
-  onViewModeChange,
   onSelectSystem,
   onAddSystem,
   onManageSystem,
-  canCreateOrEdit,
-  onOpenNewIssue,
-  onOpenSystemChat,
   onOpenMcpModal,
   notificationsEnabled,
   onInstallAndNotify,
@@ -170,8 +150,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   }, [systems, systemSearch]);
 
   const isViewingArchivedSystem = isInSystem && archivedSystems.includes(activeSystem);
-  const activeUnreadChat = isInSystem ? unreadChatBySystem[activeSystem] || 0 : 0;
-  const activeTyping = isInSystem ? (typingBySystem[activeSystem] || []).length > 0 : false;
 
   const userInitials = useMemo(() => {
     const parts = (currentUserName || '').trim().split(/\s+/).filter(Boolean);
@@ -220,32 +198,26 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       className="flex flex-col h-full bg-white dark:bg-[#0e1420] text-slate-900 dark:text-slate-100 select-none"
       dir="rtl"
     >
-      {/* Top Strip inside Sidebar */}
-      <div
-        className={`flex items-center justify-between gap-2 px-3.5 py-3 border-b border-slate-200/80 dark:border-slate-800 shrink-0 ${
-          mode === 'mobile' ? 'safe-top' : ''
-        }`}
-      >
-        <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 tracking-tight">
-          ניווט ופעולות מהירות
-        </span>
-        <button
-          type="button"
-          onClick={mode === 'mobile' ? onCloseMobile : onCloseDesktop}
-          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-          aria-label="סגור חלון צד"
-          title="סגור חלון צד"
-        >
-          {mode === 'mobile' ? (
+      {/* Top Header Strip — Mobile Drawer ONLY (Desktop uses the single toggle button in Navbar) */}
+      {mode === 'mobile' && (
+        <div className="flex items-center justify-between gap-2 px-3.5 py-3 border-b border-slate-200/80 dark:border-slate-800 shrink-0 safe-top">
+          <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200 tracking-tight">
+            תפריט וניווט
+          </span>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            aria-label="סגור תפריט"
+            title="סגור תפריט"
+          >
             <X className="w-4 h-4" aria-hidden="true" />
-          ) : (
-            <PanelRightClose className="w-4 h-4" aria-hidden="true" />
-          )}
-        </button>
-      </div>
+          </button>
+        </div>
+      )}
 
       {/* Scrollable Categorized Menu */}
-      <div className="flex-1 min-h-0 overflow-y-auto modal-scroll-area px-3 py-3 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto modal-scroll-area px-3 py-3 space-y-4">
         {/* Category 1: Navigation & Systems */}
         <section aria-label="ניווט ומערכות" className="space-y-1">
           <div className="px-2 pb-1 text-[11px] font-extrabold text-slate-400 dark:text-slate-500">
@@ -453,106 +425,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           </div>
         </section>
 
-        {/* Category 2: Quick Actions (Only when inside a system) */}
-        {isInSystem && (
-          <section
-            aria-label="פעולות מהירות"
-            className="space-y-1.5 pt-3 border-t border-slate-200/80 dark:border-slate-800"
-          >
-            <div className="px-2 pb-0.5 text-[11px] font-extrabold text-slate-400 dark:text-slate-500">
-              פעולות מהירות
-            </div>
-
-            {canCreateOrEdit && (
-              <button
-                type="button"
-                onClick={() => runAction(onOpenNewIssue)}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-                <span>תקלה חדשה</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => runAction(() => onOpenSystemChat(activeSystem))}
-              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
-                activeUnreadChat > 0
-                  ? 'bg-rose-50/90 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 hover:bg-rose-100/80'
-                  : 'bg-slate-50/80 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <span className="flex items-center gap-2 min-w-0">
-                <MessageCircle
-                  className={`w-4 h-4 shrink-0 ${
-                    activeUnreadChat > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="truncate">צ׳אט מערכתי</span>
-                {activeTyping && (
-                  <span
-                    className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"
-                    title="מישהו כותב עכשיו…"
-                  />
-                )}
-              </span>
-              {activeUnreadChat > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-mono font-bold tabular-nums">
-                  {activeUnreadChat > 99 ? '99+' : activeUnreadChat}
-                </span>
-              )}
-            </button>
-
-            {/* Quick View Switcher (Smart Table / Cards / Kanban) */}
-            <div className="pt-1">
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
-                <button
-                  type="button"
-                  onClick={() => runAction(() => onViewModeChange('table'))}
-                  className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
-                    viewMode === 'table'
-                      ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                  title="טבלה חכמה"
-                >
-                  <Table2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">טבלה</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => runAction(() => onViewModeChange('cards'))}
-                  className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
-                    viewMode === 'cards'
-                      ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                  title="כרטיסיות"
-                >
-                  <LayoutGrid className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">כרטיסיות</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => runAction(() => onViewModeChange('kanban'))}
-                  className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
-                    viewMode === 'kanban'
-                      ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                  title="לוח קנבן"
-                >
-                  <Columns3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">קנבן</span>
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Category 3: Tools & Preferences (Visible to ALL logged-in users) */}
+        {/* Category 2: Tools & Preferences (Visible to ALL logged-in users) */}
         <section
           aria-label="כלים והעדפות"
           className="space-y-1 pt-3 border-t border-slate-200/80 dark:border-slate-800"
@@ -635,7 +508,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           </button>
         </section>
 
-        {/* Category 4: Admin Shortcuts (Admins only) */}
+        {/* Category 3: Admin Shortcuts (Admins only) */}
         {isAdmin && (
           <section
             aria-label="ניהול"
@@ -831,7 +704,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           dir="rtl"
           role="dialog"
           aria-modal="true"
-          aria-label="תפריט ניווט וכלים"
+          aria-label="תפריט וניווט"
           onClick={onCloseMobile}
         >
           <div
