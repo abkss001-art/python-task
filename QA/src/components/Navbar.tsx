@@ -227,10 +227,21 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Brand Block + Mobile CTA */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 sm:gap-3.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectSystem('HOME');
+                  if (typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                title="מעבר לדף הבית"
+                aria-label="צב מן — מעבר לדף הבית"
+                className="flex items-center gap-2.5 sm:gap-3.5 text-right rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 active:scale-[0.98] transition cursor-pointer group"
+              >
                 <TzavManEmblem />
                 <div>
-                  <h1 className="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-l from-slate-950 via-indigo-950 to-indigo-700 dark:from-white dark:via-indigo-200 dark:to-cyan-400 bg-clip-text text-transparent leading-tight">
+                  <h1 className="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-l from-slate-950 via-indigo-950 to-indigo-700 dark:from-white dark:via-indigo-200 dark:to-cyan-400 bg-clip-text text-transparent leading-tight group-hover:opacity-90 transition">
                     צב מן
                   </h1>
                   {/* Desktop/Tablet Subtitle inline under title */}
@@ -242,7 +253,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <strong className="font-extrabold text-indigo-700 dark:text-indigo-400">נ</strong>חשון
                   </p>
                 </div>
-              </div>
+              </button>
 
               {/* Mobile New Bug CTA (Only for QA & Admin) */}
               {canCreateOrEdit && (
