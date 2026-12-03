@@ -22,6 +22,7 @@ interface SystemSelectorHomeProps {
   userTeamTitle: string;
   isAdmin: boolean;
   canCreateOrEdit: boolean;
+  isDesktopSidebarOpen?: boolean;
   onSelectSystem: (sys: string) => void;
   onOpenSystemChat?: (sys: string) => void;
   onAddSystem: (name: string) => void;
@@ -39,6 +40,7 @@ export const SystemSelectorHome: React.FC<SystemSelectorHomeProps> = ({
   currentUserName,
   userTeamTitle,
   isAdmin,
+  isDesktopSidebarOpen = false,
   onSelectSystem,
   onOpenSystemChat,
   onAddSystem,
@@ -157,8 +159,12 @@ export const SystemSelectorHome: React.FC<SystemSelectorHomeProps> = ({
         </div>
       </div>
 
-      {/* Tactile Glass Systems Grid (Concept C) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+      {/* Tactile Glass Systems Grid (Adapts columns when Desktop Sidebar is open so titles stay spacious & readable!) */}
+      <div
+        className={`grid grid-cols-1 md:grid-cols-2 ${
+          isDesktopSidebarOpen ? '2xl:grid-cols-3' : 'xl:grid-cols-3'
+        } gap-3.5 sm:gap-4`}
+      >
         {isLoadingCloud && systems.length === 0 && (
           <>
             {[0, 1, 2].map((idx) => (
@@ -197,21 +203,21 @@ export const SystemSelectorHome: React.FC<SystemSelectorHomeProps> = ({
               key={sys}
               className="group tzw-card tzv-glass-card rounded-[22px] border border-slate-200/80 dark:border-slate-700/60 hover:border-blue-400/80 dark:hover:border-sky-400/70 p-4 sm:p-5 flex flex-col justify-between gap-4 transition-[border-color,box-shadow] duration-200"
             >
-              {/* Top: Clickable System Title + Chat / Manage Actions */}
+              {/* Top: Full-Width Readable System Title (up to 2 lines, never clipped after 3 chars!) + optional Manage button */}
               <div className="space-y-3.5">
-                <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onSelectSystem(sys)}
-                    className="flex items-center gap-3 min-w-0 flex-1 text-right cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
+                    className="flex items-start gap-3 min-w-0 flex-1 text-right cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
                   >
-                    <div className="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-sky-500/15 border border-blue-200/70 dark:border-sky-400/25 flex items-center justify-center text-blue-600 dark:text-sky-400 group-hover:bg-blue-600 dark:group-hover:bg-sky-500 group-hover:text-white dark:group-hover:text-slate-950 transition-colors shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-sky-500/15 border border-blue-200/70 dark:border-sky-400/25 flex items-center justify-center text-blue-600 dark:text-sky-400 group-hover:bg-blue-600 dark:group-hover:bg-sky-500 group-hover:text-white dark:group-hover:text-slate-950 transition-colors shrink-0 mt-0.5">
                       <Layers className="w-5 h-5" aria-hidden="true" />
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start gap-1.5">
                         <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
+                          className={`w-2 h-2 rounded-full shrink-0 mt-2 ${
                             criticalCount > 0
                               ? 'bg-rose-500'
                               : openCount > 0
@@ -220,50 +226,27 @@ export const SystemSelectorHome: React.FC<SystemSelectorHomeProps> = ({
                           }`}
                           aria-hidden="true"
                         />
-                        <h3 className="text-base font-black text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-sky-300 transition-colors truncate bidi-isolate">
+                        <h3 className="text-[15px] sm:text-base font-black text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-sky-300 transition-colors leading-snug line-clamp-2 break-words bidi-isolate">
                           {sys}
                         </h3>
                       </div>
-                      <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                      <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                         {totalCount === 0 ? 'אין תקלות מדווחות' : `${totalCount} תקלות רשומות`}
                       </span>
                     </div>
                   </button>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    {onOpenSystemChat && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenSystemChat(sys)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
-                          unreadChatCount > 0
-                            ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                            : 'bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-sky-500/15 dark:hover:text-sky-300'
-                        }`}
-                        title={`פתח צ׳אט צוות של מערכת ${sys}`}
-                        aria-label={`צ׳אט מערכת ${sys}${unreadChatCount > 0 ? ` (${unreadChatCount} הודעות חדשות)` : ''}`}
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                        {unreadChatCount > 0 && (
-                          <span className="font-mono text-[11px] tabular-nums">
-                            {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                          </span>
-                        )}
-                      </button>
-                    )}
-
-                    {isAdmin && onManageSystem && (
-                      <button
-                        type="button"
-                        onClick={() => onManageSystem(sys)}
-                        className="p-2 rounded-full text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                        title={`ניהול מערכת ${sys}`}
-                        aria-label={`ניהול מערכת ${sys}`}
-                      >
-                        <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
+                  {isAdmin && onManageSystem && (
+                    <button
+                      type="button"
+                      onClick={() => onManageSystem(sys)}
+                      className="p-2 rounded-full text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                      title={`ניהול מערכת ${sys}`}
+                      aria-label={`ניהול מערכת ${sys}`}
+                    >
+                      <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Clean 3-Metric Summary Strip */}
@@ -324,8 +307,8 @@ export const SystemSelectorHome: React.FC<SystemSelectorHomeProps> = ({
                 </div>
               </div>
 
-              {/* Bottom CTA */}
-              <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between">
+              {/* Bottom CTA + Team Chat Pill */}
+              <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => onSelectSystem(sys)}
@@ -334,9 +317,30 @@ export const SystemSelectorHome: React.FC<SystemSelectorHomeProps> = ({
                   <span>פתיחת לוח תקלות</span>
                   <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
                 </button>
-                <span className="text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
-                  סה״כ {totalCount}
-                </span>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {onOpenSystemChat && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSystemChat(sys)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                        unreadChatCount > 0
+                          ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                          : 'bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-sky-500/15 dark:hover:text-sky-300'
+                      }`}
+                      title={`פתח צ׳אט צוות של מערכת ${sys}`}
+                      aria-label={`צ׳אט מערכת ${sys}${unreadChatCount > 0 ? ` (${unreadChatCount} הודעות חדשות)` : ''}`}
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>צ׳אט</span>
+                      {unreadChatCount > 0 && (
+                        <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white font-mono text-[10px] tabular-nums">
+                          {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                        </span>
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
             </article>
           );

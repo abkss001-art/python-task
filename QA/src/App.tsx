@@ -2532,6 +2532,7 @@ export function App() {
             userTeamTitle={userTeamTitle}
             isAdmin={isAdmin}
             canCreateOrEdit={canCreateOrEdit}
+            isDesktopSidebarOpen={isDesktopSidebarOpen}
             chatUnreadBySystem={unreadChatBySystem}
             onSelectSystem={handleSelectSystem}
             onOpenSystemChat={(sys) => handleOpenSystemChat(sys)}

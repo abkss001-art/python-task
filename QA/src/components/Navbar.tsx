@@ -154,22 +154,22 @@ export const Navbar: React.FC<NavbarProps> = ({
       dir="rtl"
       className="sticky top-0 z-30 h-14 bg-white/85 dark:bg-[#0b1120]/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 safe-top"
     >
-      <div className="h-full max-w-[1600px] mx-auto px-2.5 sm:px-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        {/* RIGHT (RTL Start): Sidebar Toggle + Logo & "צב מן" ONLY */}
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 justify-self-start">
+      <div className="h-full max-w-[1600px] mx-auto px-2.5 sm:px-4 flex items-center justify-between gap-2 min-w-0 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+        {/* RIGHT (RTL Start): Sidebar Toggle + Logo (and "צב מן" on Home & sm+) */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0 sm:justify-self-start">
           {/* Mobile Drawer Toggle (< lg) */}
           <button
             type="button"
             onClick={onToggleMobileSidebar}
             aria-label={isMobileSidebarOpen ? 'סגור תפריט צד' : 'פתח תפריט צד'}
             aria-expanded={isMobileSidebarOpen}
-            className="lg:hidden relative flex items-center justify-center w-10 h-10 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="lg:hidden relative flex items-center justify-center w-9 h-9 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             title={isMobileSidebarOpen ? 'סגור תפריט צד' : 'פתח תפריט צד'}
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
             {hasAdminAlert && !isMobileSidebarOpen && (
               <span
-                className="absolute top-2 left-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0b1120]"
+                className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0b1120]"
                 aria-hidden="true"
               />
             )}
@@ -197,7 +197,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </button>
 
-          {/* Brand Button: Logo + "צב מן" ONLY (Click returns to Home) */}
+          {/* Brand Button: Logo + "צב מן" (text hidden on < sm only while inside a system to guarantee zero overlap) */}
           <button
             type="button"
             onClick={() => {
@@ -208,23 +208,27 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             title="מעבר לדף הבית"
             aria-label="צב מן — מעבר לדף הבית"
-            className="flex items-center gap-2 py-1 px-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:scale-[0.98] transition-opacity hover:opacity-90 cursor-pointer shrink-0"
+            className="flex items-center gap-2 py-1 px-0.5 sm:px-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:scale-[0.98] transition-opacity hover:opacity-90 cursor-pointer shrink-0"
           >
             <TzavManEmblem />
-            <span className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+            <span
+              className={`${
+                isInSystem ? 'hidden sm:inline' : 'inline'
+              } text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white whitespace-nowrap`}
+            >
               צב מן
             </span>
           </button>
         </div>
 
         {/* CENTER: Active System Switcher Pill — ONLY when inside a system AND Sidebar is CLOSED */}
-        <div className="justify-self-center min-w-0">
+        <div className="flex-1 min-w-0 flex justify-center sm:flex-none sm:justify-self-center">
           {isInSystem && (
             <div
               ref={switcherRef}
-              className={`relative ${isMobileSidebarOpen ? 'hidden' : 'inline-flex'} ${
-                isDesktopSidebarOpen ? 'lg:hidden' : 'lg:inline-flex'
-              }`}
+              className={`relative max-w-full min-w-0 ${
+                isMobileSidebarOpen ? 'hidden' : 'inline-flex'
+              } ${isDesktopSidebarOpen ? 'lg:hidden' : 'lg:inline-flex'}`}
             >
               <button
                 type="button"
@@ -232,7 +236,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-expanded={isSwitcherOpen}
                 aria-haspopup="listbox"
                 title="לחץ להחלפה מהירה בין מערכות"
-                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-extrabold max-w-[44vw] sm:max-w-[280px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-extrabold max-w-full sm:max-w-[280px] min-w-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                   isSwitcherOpen
                     ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                     : isViewingArchived
@@ -349,19 +353,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </div>
 
-        {/* LEFT (RTL End): Logged-in User Name ONLY (clean compact tag) */}
-        <div className="flex items-center justify-self-end min-w-0">
+        {/* LEFT (RTL End): Initials circle only on < sm; initials + full name on sm+ */}
+        <div className="flex items-center shrink-0 sm:justify-self-end">
           <button
             type="button"
             onClick={onOpenProfileModal}
-            title="פרטי המשתמש והפעילות שלך"
+            title={`פרופיל משתמש: ${currentUserName}`}
             aria-label={`פרופיל משתמש: ${currentUserName}`}
-            className="inline-flex items-center gap-1.5 sm:gap-2 pl-2.5 sm:pl-3 pr-1 py-1 rounded-full bg-slate-100/90 hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer max-w-[140px] sm:max-w-[200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="inline-flex items-center justify-center sm:gap-2 p-0.5 sm:pl-3 sm:pr-1 sm:py-1 rounded-full bg-slate-100/90 hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer sm:max-w-[200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] sm:text-[11px] font-black flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[11px] font-black flex items-center justify-center shrink-0">
               {userInitials}
             </span>
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate rtl-safe">
+            <span className="hidden sm:inline text-xs font-bold text-slate-800 dark:text-slate-100 truncate rtl-safe">
               {currentUserName}
             </span>
           </button>
