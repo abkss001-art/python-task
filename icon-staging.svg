@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg-stg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c1917"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+    <linearGradient id="shield-stg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg-stg)"/>
+  <path d="M256 54L96 120v120c0 109 68 205 160 236 92-31 160-127 160-236V120L256 54z" fill="url(#shield-stg)" stroke="#fde68a" stroke-width="10"/>
+  <path d="M256 90L130 142v98c0 84 53 158 126 185 73-27 126-101 126-185v-98L256 90z" fill="#1c1917" fill-opacity="0.86"/>
+  <circle cx="256" cy="240" r="98" stroke="#fb923c" stroke-width="8" stroke-dasharray="26 18" fill="none" opacity="0.65"/>
+  <path d="M180 244l50 50 108-114" stroke="#fef3c7" stroke-width="34" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(156, 376)">
+    <rect width="200" height="68" rx="34" fill="#d97706" stroke="#fef3c7" stroke-width="6"/>
+    <text x="100" y="47" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="38" letter-spacing="3" fill="#ffffff">TEST</text>
+  </g>
+</svg>
