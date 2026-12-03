@@ -318,6 +318,15 @@ export function App() {
     });
   }, []);
 
+  const handleCloseDesktopSidebar = useCallback(() => {
+    setIsDesktopSidebarOpen(false);
+    try {
+      localStorage.setItem(SIDEBAR_OPEN_STORAGE_KEY, '0');
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const handleTriggerSidebarInstall = useCallback(async () => {
     if (deferredInstallPrompt) {
       try {
@@ -2330,6 +2339,7 @@ export function App() {
       <div className="flex flex-1 min-w-0 items-start">
         <AppSidebar
           isDesktopOpen={isDesktopSidebarOpen}
+          onCloseDesktop={handleCloseDesktopSidebar}
           isMobileOpen={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
           systems={visibleSystems}

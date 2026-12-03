@@ -28,6 +28,7 @@ import { useModalUx } from '../utils/modalViewportAndBack';
 
 export interface AppSidebarProps {
   isDesktopOpen: boolean;
+  onCloseDesktop: () => void;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
   systems: string[];
@@ -63,6 +64,7 @@ export interface AppSidebarProps {
 
 export const AppSidebar: React.FC<AppSidebarProps> = ({
   isDesktopOpen,
+  onCloseDesktop,
   isMobileOpen,
   onCloseMobile,
   systems,
@@ -220,8 +222,21 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto modal-scroll-area px-3 py-3 space-y-4">
         {/* Category 1: Navigation & Systems */}
         <section aria-label="ניווט ומערכות" className="space-y-1">
-          <div className="px-2 pb-1 text-[11px] font-extrabold text-slate-400 dark:text-slate-500">
-            ניווט ומערכות
+          <div className="flex items-center justify-between gap-2 px-2 pb-1">
+            <span className="text-[11px] font-extrabold text-slate-400 dark:text-slate-500">
+              ניווט ומערכות
+            </span>
+            {mode === 'desktop' && (
+              <button
+                type="button"
+                onClick={onCloseDesktop}
+                className="p-1.5 -ml-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                aria-label="סגור חלון צד"
+                title="סגור חלון צד"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           <button

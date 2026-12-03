@@ -7,7 +7,6 @@ import {
   Home,
   Layers,
   Menu,
-  PanelRightClose,
   PanelRightOpen
 } from 'lucide-react';
 import { StdIssue } from '../types/std';
@@ -175,27 +174,25 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </button>
 
-          {/* Desktop Sidebar Toggle (lg+) */}
-          <button
-            type="button"
-            onClick={onToggleDesktopSidebar}
-            aria-label={isDesktopSidebarOpen ? 'סגור חלון צד' : 'פתח חלון צד'}
-            aria-expanded={isDesktopSidebarOpen}
-            className="hidden lg:flex relative items-center justify-center w-9 h-9 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            title={isDesktopSidebarOpen ? 'סגור חלון צד' : 'פתח חלון צד'}
-          >
-            {isDesktopSidebarOpen ? (
-              <PanelRightClose className="w-4 h-4" aria-hidden="true" />
-            ) : (
+          {/* Desktop Sidebar Open Toggle (lg+) — hidden while desktop sidebar is open so only the inner X closes it */}
+          {!isDesktopSidebarOpen && (
+            <button
+              type="button"
+              onClick={onToggleDesktopSidebar}
+              aria-label="פתח חלון צד"
+              aria-expanded={false}
+              className="hidden lg:flex relative items-center justify-center w-9 h-9 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              title="פתח חלון צד"
+            >
               <PanelRightOpen className="w-4 h-4" aria-hidden="true" />
-            )}
-            {hasAdminAlert && !isDesktopSidebarOpen && (
-              <span
-                className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0b1120]"
-                aria-hidden="true"
-              />
-            )}
-          </button>
+              {hasAdminAlert && (
+                <span
+                  className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0b1120]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          )}
 
           {/* Brand Button: Logo + "צב מן" (text hidden on < sm only while inside a system to guarantee zero overlap) */}
           <button
